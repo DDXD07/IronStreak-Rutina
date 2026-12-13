@@ -3,11 +3,12 @@
 App Android para tu itinerario diario de ejercicios.
 
 ## Qué hace
-- **Catálogo de 195 ejercicios** clasificados en 17 grupos: pecho, espalda, hombros, bíceps, tríceps, antebrazos, abdomen, oblicuos, lumbar, glúteos, cuádriceps, femoral, aductores/abductores, pantorrillas, cuello, cardio y movilidad. Buscador incluido y botón **+ Crear** para añadir los tuyos.
+- **Catálogo de 214 ejercicios** clasificados en 18 grupos (incluye **suelo pélvico y Kegel** con guía contrae/relaja): pecho, espalda, hombros, bíceps, tríceps, antebrazos, abdomen, oblicuos, lumbar, glúteos, cuádriceps, femoral, aductores/abductores, pantorrillas, cuello, cardio y movilidad. Buscador incluido y botón **+ Crear** para añadir los tuyos.
 - Eliges cuántas vas a hacer cada día (repeticiones, segundos o minutos).
 - **Pantalla principal**: la cantidad, el nombre y una casilla «Hecho» por ejercicio, con barra de progreso. Cada día empieza de cero.
 - **Notificación diaria** a la hora que elijas (por defecto 08:00) con la lista de lo que falta.
 - **Alarma**: si pasado el tiempo de espera (por defecto 30 min) sigues sin terminar, suena una alarma en bucle con vibración, incluso con la pantalla bloqueada. **Solo se apaga marcando un ejercicio como hecho.**
+- **Cronómetro** ⏱ para los ejercicios por tiempo y temporizador guiado por series para los Kegel; al terminar se marca como hecho.
 - Mantén pulsado un ejercicio para cambiar la cantidad o quitarlo.
 - Se reprograma sola tras reiniciar el teléfono.
 

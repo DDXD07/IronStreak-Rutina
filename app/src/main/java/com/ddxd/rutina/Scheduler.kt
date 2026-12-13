@@ -11,6 +11,8 @@ import java.util.Calendar
 object Scheduler {
     const val ACTION_REMINDER = "com.ddxd.rutina.REMINDER"
     const val ACTION_ALARM = "com.ddxd.rutina.ALARM"
+    const val ACTION_TIMER_DONE = "com.ddxd.rutina.TIMER_DONE"
+    private const val REQ_TIMER = 4
 
     private const val REQ_REMINDER = 1
     private const val REQ_ALARM = 2
@@ -80,6 +82,34 @@ object Scheduler {
     fun cancelAlarm(ctx: Context) {
         alarmManager(ctx).cancel(broadcast(ctx, ACTION_ALARM, REQ_ALARM))
         Store.setPendingAlarmAt(ctx, 0L)
+    }
+
+    private fun timerIntent(ctx: Context, id: String?, name: String?): PendingIntent {
+        val i = Intent(ctx, ReminderReceiver::class.java).setAction(ACTION_TIMER_DONE)
+        if (id != null) i.putExtra("id", id).putExtra("name", name)
+        return PendingIntent.getBroadcast(
+            ctx, REQ_TIMER, i,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    /** Avisa cuando termina un cronómetro que sigue corriendo con la app en segundo plano. */
+    fun scheduleTimerDone(ctx: Context, at: Long, id: String, name: String) {
+        val am = alarmManager(ctx)
+        val pi = timerIntent(ctx, id, name)
+        try {
+            if (canExact(ctx)) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
+        } catch (e: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }
+    }
+
+    fun cancelTimerDone(ctx: Context) {
+        alarmManager(ctx).cancel(timerIntent(ctx, null, null))
     }
 
     /** Tras reiniciar el teléfono: vuelve a programar todo. */

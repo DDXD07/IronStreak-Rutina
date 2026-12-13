@@ -13,7 +13,8 @@ import androidx.recyclerview.widget.RecyclerView
 /** Tarjetas de los ejercicios del día con su círculo de «hecho» animado. */
 class RoutineAdapter(
     private val onToggle: (RoutineItem, Boolean) -> Unit,
-    private val onLong: ((RoutineItem) -> Unit)? = null
+    private val onLong: ((RoutineItem) -> Unit)? = null,
+    private val onPlay: ((RoutineItem) -> Unit)? = null
 ) : RecyclerView.Adapter<RoutineAdapter.VH>() {
 
     private var items: List<RoutineItem> = emptyList()
@@ -35,6 +36,7 @@ class RoutineAdapter(
         val checkArea: View = v.findViewById(R.id.checkArea)
         val checkBg: View = v.findViewById(R.id.checkBg)
         val checkIcon: ImageView = v.findViewById(R.id.checkIcon)
+        val play: View = v.findViewById(R.id.btnPlay)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH =
@@ -47,8 +49,25 @@ class RoutineAdapter(
         h.amount.text = item.amount.toString()
         h.unit.text = item.unit.largo
         h.name.text = item.name
-        h.group.text = ExerciseCatalog.emojiFor(item.group) + "  " + item.group
+        h.group.text = if (ExerciseCatalog.guidedFor(item) != null) {
+            ExerciseCatalog.emojiFor(item.group) + "  Guiado · " + item.group
+        } else {
+            ExerciseCatalog.emojiFor(item.group) + "  " + item.group
+        }
+        h.unit.text = if (ExerciseCatalog.guidedFor(item) != null) "series" else item.unit.largo
         applyState(h, item.id in done, false)
+
+        val playCb = onPlay
+        if (playCb != null && ExerciseCatalog.hasTimer(item)) {
+            h.play.visibility = View.VISIBLE
+            h.play.setOnClickListener {
+                Anim.pop(it, 1.2f)
+                playCb(item)
+            }
+        } else {
+            h.play.visibility = View.GONE
+            h.play.setOnClickListener(null)
+        }
 
         val toggle = View.OnClickListener {
             val now = item.id !in done

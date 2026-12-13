@@ -191,10 +191,11 @@ class CatalogAdapter(
                 val h = holder as ItemVH
                 val ctx = h.itemView.context
                 h.name.text = row.ex.name
-                h.sub.text = when (row.ex.unit) {
-                    Medida.REPS -> "Repeticiones"
-                    Medida.SEG -> "Por tiempo · segundos"
-                    Medida.MIN -> "Por tiempo · minutos"
+                val g = row.ex.guided
+                h.sub.text = if (g != null) "Guiado · ${g.workSec} s / ${g.restSec} s por serie ⏱" else when (row.ex.unit) {
+                    Medida.REPS -> if (row.ex.group == ExerciseCatalog.PELVIC_GROUP) "Guiado · 5 s / 5 s por serie ⏱" else "Repeticiones"
+                    Medida.SEG -> "Por tiempo · segundos ⏱"
+                    Medida.MIN -> "Por tiempo · minutos ⏱"
                 }
                 val r = routine[row.ex.id]
                 if (r != null) {

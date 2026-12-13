@@ -29,6 +29,12 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
             }
 
+            Scheduler.ACTION_TIMER_DONE -> {
+                val id = intent.getStringExtra("id") ?: return
+                markDone(ctx, id)
+                Notifs.showTimerDone(ctx, intent.getStringExtra("name") ?: "Ejercicio")
+            }
+
             else -> Scheduler.restoreAll(ctx) // reinicio, cambio de hora, actualización
         }
     }

@@ -16,6 +16,8 @@ object Notifs {
     const val ID_REMINDER = 100
     const val ID_ALARM = 200
     const val ID_ALARM_FALLBACK = 201
+    const val CH_TIMER = "temporizador"
+    const val ID_TIMER = 300
 
     fun createChannels(ctx: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -32,7 +34,10 @@ object Notifs {
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             setBypassDnd(true)
         }
-        nm.createNotificationChannels(listOf(reminder, alarm))
+        val timer = NotificationChannel(
+            CH_TIMER, "Cronómetro", NotificationManager.IMPORTANCE_HIGH
+        ).apply { description = "Aviso cuando termina el tiempo de un ejercicio" }
+        nm.createNotificationChannels(listOf(reminder, alarm, timer))
     }
 
     private fun openMain(ctx: Context): PendingIntent =
@@ -93,6 +98,19 @@ object Notifs {
     /** Si el sistema no deja iniciar el servicio en segundo plano, se abre la pantalla de alarma. */
     fun showAlarmFallback(ctx: Context) {
         notify(ctx, ID_ALARM_FALLBACK, alarmNotification(ctx))
+    }
+
+    fun showTimerDone(ctx: Context, name: String) {
+        val n = NotificationCompat.Builder(ctx, CH_TIMER)
+            .setSmallIcon(R.drawable.ic_notif)
+            .setContentTitle("⏱ ¡Tiempo cumplido!")
+            .setContentText("$name · marcado como hecho ✓")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setContentIntent(openMain(ctx))
+            .setAutoCancel(true)
+            .build()
+        notify(ctx, ID_TIMER, n)
     }
 
     fun cancelReminder(ctx: Context) {

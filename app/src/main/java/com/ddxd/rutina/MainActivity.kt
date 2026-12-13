@@ -64,7 +64,8 @@ class MainActivity : AppCompatActivity() {
 
         adapter = RoutineAdapter(
             onToggle = { item, checked -> onToggle(item, checked) },
-            onLong = { item -> editItem(item) }
+            onLong = { item -> editItem(item) },
+            onPlay = { item -> TimerActivity.open(this, item) }
         )
         recycler.layoutManager = LinearLayoutManager(this)
         recycler.adapter = adapter

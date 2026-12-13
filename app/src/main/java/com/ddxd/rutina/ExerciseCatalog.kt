@@ -12,7 +12,22 @@ enum class Medida(val key: String, val corto: String, val largo: String) {
     }
 }
 
-data class Exercise(val id: String, val name: String, val group: String, val unit: Medida) {
+/** Temporizador guiado por series: fase de trabajo y fase de descanso. */
+data class Guided(
+    val workSec: Int,
+    val restSec: Int,
+    val workLabel: String = "Contrae",
+    val restLabel: String = "Relaja",
+    val tip: String = "Contrae los músculos del suelo pélvico como si cortaras el flujo de orina. Respira con normalidad y no aprietes glúteos ni abdomen."
+)
+
+data class Exercise(
+    val id: String,
+    val name: String,
+    val group: String,
+    val unit: Medida,
+    val guided: Guided? = null
+) {
     val defaultAmount: Int
         get() = when (unit) {
             Medida.REPS -> 10
@@ -23,6 +38,40 @@ data class Exercise(val id: String, val name: String, val group: String, val uni
 
 object ExerciseCatalog {
     const val CUSTOM_GROUP = "Mis ejercicios"
+    const val PELVIC_GROUP = "Suelo pélvico y Kegel"
+
+    /** Variantes de guiado: G<trabajo>/<descanso><tipo>. */
+    private fun guidedFrom(spec: String): Guided? {
+        val m = Regex("^(\\d+)/(\\d+)([a-z]?)$").find(spec) ?: return null
+        val w = m.groupValues[1].toInt()
+        val r = m.groupValues[2].toInt()
+        return when (m.groupValues[3]) {
+            "i" -> Guided(
+                w, r, "Suelta y expande", "Descansa",
+                "Kegel inverso: relaja y deja descender suavemente el suelo pélvico, como al empezar a orinar, sin empujar con fuerza."
+            )
+            "h" -> Guided(
+                w, r, "Apnea · ombligo adentro", "Respira",
+                "Exhala todo el aire, cierra la glotis y lleva el ombligo hacia adentro y arriba sin inspirar. Luego respira tranquilo."
+            )
+            "r" -> Guided(
+                w, r, "Inhala · relaja", "Exhala · contrae",
+                "Al inhalar deja que el abdomen y el suelo pélvico se relajen; al exhalar contráelos suavemente."
+            )
+            "e" -> Guided(
+                w, r, "Sube poco a poco", "Baja y relaja",
+                "Ascensor: contrae por pisos, cada vez un poco más fuerte, sin soltar entre pisos. Luego baja despacio."
+            )
+            "m" -> Guided(
+                w, r, "Mantén la contracción", "Relaja",
+                "Mantén el suelo pélvico activado mientras haces el movimiento. Respira con normalidad."
+            )
+            else -> Guided(w, r)
+        }
+    }
+
+    /** Guiado por defecto para ejercicios propios del grupo de suelo pélvico. */
+    val defaultPelvic = Guided(5, 5)
 
     /** Grupos musculares / partes del cuerpo, en el orden en que se muestran. */
     val groups: List<Pair<String, String>> = listOf(
@@ -35,6 +84,7 @@ object ExerciseCatalog {
         "Abdomen" to "🔥",
         "Oblicuos" to "🌀",
         "Zona lumbar" to "🧍",
+        PELVIC_GROUP to "🌸",
         "Glúteos" to "🍑",
         "Cuádriceps" to "🦵",
         "Isquiotibiales (femoral)" to "🦵",
@@ -77,6 +127,13 @@ object ExerciseCatalog {
             "Leñador con polea o banda|Limpiaparabrisas|Plancha con giro de cadera|Elevación lateral de cadera",
         "Zona lumbar" to "Superman|Superman isométrico:S|Hiperextensiones|Bird dog (perro de caza)|Buenos días|" +
             "Natación en el suelo:S|Puente de espalda",
+        PELVIC_GROUP to "Kegel básico (lento):G5/5|Kegel rápido:G1/1|Kegel sostenido:G10/10|" +
+            "Kegel ascensor:G8/8e|Kegel inverso (relajación):G5/5i|Kegel tumbado boca arriba:G5/5|" +
+            "Kegel sentado:G5/5|Kegel de pie:G5/5|Puente de glúteo con Kegel:G5/5m|" +
+            "Sentadilla con activación pélvica:G3/3m|Respiración diafragmática con suelo pélvico:G4/6r|" +
+            "Hipopresivos:G10/15h|Inclinación pélvica (pelvic tilt)|Bird dog con Kegel:G5/5m|" +
+            "Almeja con Kegel:G3/3m|Deslizamiento de talones|Plancha con activación pélvica:S|" +
+            "Mariposa con respiración:S|Postura del niño (relajación pélvica):S",
         "Glúteos" to "Puente de glúteo|Puente de glúteo a una pierna|Hip thrust|Patada de glúteo en cuadrupedia|" +
             "Sentadilla sumo|Zancadas hacia atrás|Step-up (subir al banco)|Peso muerto rumano con mancuernas|" +
             "Patada de glúteo en polea|Frog pumps",
@@ -108,16 +165,36 @@ object ExerciseCatalog {
             for (token in items.split("|")) {
                 val t = token.trim()
                 if (t.isEmpty()) continue
+                var guided: Guided? = null
                 val (name, unit) = when {
                     t.endsWith(":S") -> t.dropLast(2) to Medida.SEG
                     t.endsWith(":M") -> t.dropLast(2) to Medida.MIN
+                    t.contains(":G") -> {
+                        guided = guidedFrom(t.substringAfter(":G"))
+                        t.substringBefore(":G") to Medida.REPS
+                    }
                     else -> t to Medida.REPS
                 }
-                list.add(Exercise(slug(group) + "__" + slug(name), name.trim(), group, unit))
+                list.add(Exercise(slug(group) + "__" + slug(name), name.trim(), group, unit, guided))
             }
         }
         list
     }
+
+    private val byId: Map<String, Exercise> by lazy { all.associateBy { it.id } }
+
+    /**
+     * Guiado de un ejercicio de la rutina, o null si no es guiado.
+     * Solo aplica cuando se mide en repeticiones (cada repetición = una serie).
+     */
+    fun guidedFor(item: RoutineItem): Guided? {
+        if (item.unit != Medida.REPS) return null
+        byId[item.id]?.let { return it.guided }
+        return if (item.group == PELVIC_GROUP) defaultPelvic else null
+    }
+
+    /** ¿Se puede abrir el cronómetro para este ejercicio? */
+    fun hasTimer(item: RoutineItem): Boolean = item.unit != Medida.REPS || guidedFor(item) != null
 
     fun emojiFor(group: String): String = groups.firstOrNull { it.first == group }?.second ?: "⭐"
 

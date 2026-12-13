@@ -44,6 +44,13 @@
             android:parentActivityName=".MainActivity" />
 
         <activity
+            android:name=".TimerActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:parentActivityName=".MainActivity"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".AlarmActivity"
             android:exported="false"
             android:excludeFromRecents="true"
