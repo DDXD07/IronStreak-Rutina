@@ -58,7 +58,7 @@ class RoutineAdapter(
         applyState(h, item.id in done, false)
 
         val playCb = onPlay
-        if (playCb != null && ExerciseCatalog.hasTimer(item)) {
+        if (playCb != null) {
             h.play.visibility = View.VISIBLE
             h.play.setOnClickListener {
                 Anim.pop(it, 1.2f)

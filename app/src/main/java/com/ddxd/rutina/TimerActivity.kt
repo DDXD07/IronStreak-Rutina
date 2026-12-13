@@ -44,6 +44,8 @@ class TimerActivity : AppCompatActivity() {
 
     private lateinit var item: RoutineItem
     private var guided: Guided? = null
+    private var timed = true           // false = por repeticiones (sin cronómetro)
+    private lateinit var figure: FigureView
     private val segs = mutableListOf<Seg>()
     private var totalMs = 0L
 
@@ -87,6 +89,7 @@ class TimerActivity : AppCompatActivity() {
         }
         item = found
         guided = ExerciseCatalog.guidedFor(item)
+        timed = ExerciseCatalog.hasTimer(item)
         buildSegments()
 
         ring = findViewById(R.id.ring)
@@ -97,6 +100,9 @@ class TimerActivity : AppCompatActivity() {
         btnPlay = findViewById(R.id.btnPlay)
         btnAdd = findViewById(R.id.btnAdd)
         confetti = findViewById(R.id.confetti)
+        figure = findViewById(R.id.figure)
+        val move = Moves.forItem(item.name, item.group)
+        figure.move = move
 
         findViewById<TextView>(R.id.txtTitle).text = item.name
         val g = guided
@@ -105,18 +111,20 @@ class TimerActivity : AppCompatActivity() {
         } else {
             "${item.amount} ${item.unit.largo}"
         }
-        if (g != null) {
-            findViewById<TextView>(R.id.txtTip).apply {
-                text = g.tip
-                visibility = View.VISIBLE
-            }
+        findViewById<TextView>(R.id.txtTip).text =
+            g?.tip ?: move.cues.joinToString("\n") { "• $it" }
+        if (g != null) btnAdd.visibility = View.INVISIBLE
+        if (!timed) {
             btnAdd.visibility = View.INVISIBLE
+            findViewById<View>(R.id.btnReset).visibility = View.INVISIBLE
+            btnPlay.setIconResource(R.drawable.ic_check)
         }
 
         btnPlay.setOnClickListener {
             Anim.pop(it, 1.08f)
             when {
                 finished -> finishWithSlide()
+                !timed -> complete(silent = false)
                 running || prepEndsAt > 0L -> pause()
                 else -> start()
             }
@@ -145,10 +153,10 @@ class TimerActivity : AppCompatActivity() {
             tone = null
         }
 
+        if (timed) render() else renderReps()
         if (item.id in Store.doneToday(this)) {
-            txtRound.text = "Ya lo hiciste hoy · puedes repetirlo"
+            txtRound.text = "Ya lo hiciste hoy"
         }
-        render()
         Anim.enter(ringBox)
     }
 
@@ -203,6 +211,7 @@ class TimerActivity : AppCompatActivity() {
         }
         handler.removeCallbacks(ticker)
         btnPlay.setIconResource(R.drawable.ic_play)
+        figure.glowTarget = null
         txtPhase.text = "En pausa"
         ringBox.animate().scaleX(1f).scaleY(1f).setDuration(300).start()
     }
@@ -216,6 +225,7 @@ class TimerActivity : AppCompatActivity() {
         lastSeg = -1
         lastSecShown = -1L
         buildSegments()
+        figure.glowTarget = null
         btnPlay.setIconResource(R.drawable.ic_play)
         btnPlay.text = ""
         ring.setIndicatorColor(ContextCompat.getColor(this, R.color.accent))
@@ -224,6 +234,14 @@ class TimerActivity : AppCompatActivity() {
     }
 
     // ---------- dibujo ----------
+
+    private fun renderReps() {
+        ring.setProgressCompat(1000, false)
+        ring.setIndicatorColor(ContextCompat.getColor(this, R.color.accent_soft))
+        txtPhase.text = "Objetivo"
+        txtTime.text = item.amount.toString()
+        txtRound.text = item.unit.largo
+    }
 
     private fun fmt(ms: Long): String {
         val s = ceil(ms / 1000.0).toLong().coerceAtLeast(0L)
@@ -302,6 +320,7 @@ class TimerActivity : AppCompatActivity() {
         ring.setIndicatorColor(ContextCompat.getColor(this, color))
         txtPhase.setTextColor(ContextCompat.getColor(this, color))
         if (guided != null) {
+            figure.glowTarget = if (seg.work) 1f else 0f
             // el anillo «se infla» al contraer y se relaja al soltar
             val target = if (seg.work) 1.07f else 0.95f
             ringBox.animate().scaleX(target).scaleY(target).setDuration(seg.ms.coerceAtMost(1500L)).start()
@@ -326,11 +345,12 @@ class TimerActivity : AppCompatActivity() {
 
         markDone(this, item.id)
 
+        figure.glowTarget = null
         ring.setProgressCompat(1000, true)
         ring.setIndicatorColor(ContextCompat.getColor(this, R.color.done))
         txtPhase.setTextColor(ContextCompat.getColor(this, R.color.done))
         txtPhase.text = "Completado"
-        txtTime.text = "¡Listo!"
+        txtTime.text = if (timed) "¡Listo!" else "✓"
         txtRound.text = "Marcado como hecho ✓"
         btnPlay.setIconResource(R.drawable.ic_check)
         ringBox.animate().scaleX(1f).scaleY(1f).setDuration(300).start()

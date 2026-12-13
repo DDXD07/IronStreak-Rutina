@@ -53,15 +53,43 @@
             </LinearLayout>
         </LinearLayout>
 
-        <FrameLayout
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/figureCard"
+            style="@style/Card"
             android:layout_width="match_parent"
             android:layout_height="0dp"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="20dp"
             android:layout_weight="1">
+
+            <com.ddxd.rutina.FigureView
+                android:id="@+id/figure"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:id="@+id/txtTip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="28dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="28dp"
+            android:gravity="center"
+            android:lineSpacingExtra="2dp"
+            android:textColor="@color/text2"
+            android:textSize="13sp" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp">
 
             <FrameLayout
                 android:id="@+id/ringBox"
-                android:layout_width="290dp"
-                android:layout_height="290dp"
+                android:layout_width="200dp"
+                android:layout_height="200dp"
                 android:layout_gravity="center">
 
                 <com.google.android.material.progressindicator.CircularProgressIndicator
@@ -71,10 +99,10 @@
                     android:layout_gravity="center"
                     android:max="1000"
                     app:indicatorColor="@color/accent"
-                    app:indicatorSize="280dp"
+                    app:indicatorSize="190dp"
                     app:trackColor="@color/line"
                     app:trackCornerRadius="10dp"
-                    app:trackThickness="14dp" />
+                    app:trackThickness="11dp" />
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -89,7 +117,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:gravity="center"
-                        android:maxWidth="200dp"
+                        android:maxWidth="150dp"
                         android:textColor="@color/accent"
                         android:textSize="14sp" />
 
@@ -100,7 +128,7 @@
                         android:layout_marginTop="2dp"
                         android:fontFamily="sans-serif-medium"
                         android:textColor="@color/text"
-                        android:textSize="64sp"
+                        android:textSize="44sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -113,24 +141,13 @@
             </FrameLayout>
         </FrameLayout>
 
-        <TextView
-            android:id="@+id/txtTip"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="32dp"
-            android:layout_marginEnd="32dp"
-            android:gravity="center"
-            android:textColor="@color/text2"
-            android:textSize="14sp"
-            android:visibility="gone" />
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="10dp"
             android:gravity="center"
             android:orientation="horizontal"
-            android:paddingBottom="48dp">
+            android:paddingBottom="28dp">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnReset"
