@@ -2,7 +2,6 @@ package com.ddxd.rutina
 
 import android.annotation.SuppressLint
 import android.app.NotificationManager
-import android.app.TimePickerDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -10,43 +9,47 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.View
-import android.widget.Button
+import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.SwitchCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
 import java.util.Locale
 
 class SettingsActivity : AppCompatActivity() {
 
     private val delays = intArrayOf(1, 5, 10, 15, 30, 45, 60, 90, 120, 180)
 
-    private lateinit var btnTime: Button
-    private lateinit var btnDelay: Button
-    private lateinit var swAlarm: SwitchCompat
-    private lateinit var txtStatus: TextView
+    private lateinit var txtTime: TextView
+    private lateinit var txtDelay: TextView
+    private lateinit var swAlarm: MaterialSwitch
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
-        title = "Ajustes"
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        btnTime = findViewById(R.id.btnTime)
-        btnDelay = findViewById(R.id.btnDelay)
+        txtTime = findViewById(R.id.txtTime)
+        txtDelay = findViewById(R.id.txtDelay)
         swAlarm = findViewById(R.id.swAlarm)
-        txtStatus = findViewById(R.id.txtPermStatus)
 
-        btnTime.setOnClickListener {
-            TimePickerDialog(this, { _, h, m ->
-                Store.setReminder(this, h, m)
-                Scheduler.scheduleReminder(this)
-                updateLabels()
-                Toast.makeText(this, "Recordatorio diario a las ${hhmm(h, m)}", Toast.LENGTH_SHORT).show()
-            }, Store.reminderHour(this), Store.reminderMinute(this), true).show()
+        findViewById<View>(R.id.btnBack).setOnClickListener { finishWithSlide() }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = finishWithSlide()
+        })
+
+        // entrada escalonada de las secciones
+        val content = findViewById<ViewGroup>(R.id.settingsContent)
+        if (savedInstanceState == null) {
+            for (i in 0 until content.childCount) Anim.enter(content.getChildAt(i), i * 50L)
         }
+
+        findViewById<View>(R.id.rowTime).setOnClickListener { pickTime() }
 
         swAlarm.isChecked = Store.alarmEnabled(this)
         swAlarm.setOnCheckedChangeListener { _, on ->
@@ -54,21 +57,24 @@ class SettingsActivity : AppCompatActivity() {
             if (!on) Scheduler.cancelAlarm(this)
             updateLabels()
         }
+        findViewById<View>(R.id.rowAlarm).setOnClickListener { swAlarm.toggle() }
 
-        btnDelay.setOnClickListener {
+        findViewById<View>(R.id.rowDelay).setOnClickListener {
+            if (!Store.alarmEnabled(this)) return@setOnClickListener
             val labels = delays.map { "$it minutos" }.toTypedArray()
             val current = delays.indexOf(Store.alarmDelay(this)).coerceAtLeast(0)
             MaterialAlertDialogBuilder(this)
-                .setTitle("¿Cuánto esperar tras el recordatorio antes de sonar la alarma?")
+                .setTitle("Esperar antes de sonar")
                 .setSingleChoiceItems(labels, current) { d, which ->
                     Store.setAlarmDelay(this, delays[which])
                     updateLabels()
+                    Anim.pop(txtDelay)
                     d.dismiss()
                 }
                 .show()
         }
 
-        findViewById<Button>(R.id.btnTest).setOnClickListener {
+        findViewById<View>(R.id.rowTest).setOnClickListener {
             if (Store.pending(this).isEmpty()) {
                 Toast.makeText(
                     this,
@@ -80,38 +86,34 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
-        findViewById<Button>(R.id.btnNotif).setOnClickListener {
+        findViewById<View>(R.id.rowNotif).setOnClickListener {
             open(
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             )
         }
 
-        val btnExact = findViewById<Button>(R.id.btnExact)
+        val rowExact = findViewById<View>(R.id.rowExact)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            btnExact.setOnClickListener {
+            rowExact.setOnClickListener {
                 open(
                     Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
                         .setData(Uri.parse("package:$packageName"))
                 )
             }
-        } else {
-            btnExact.visibility = View.GONE
         }
 
-        val btnFull = findViewById<Button>(R.id.btnFull)
+        val rowFull = findViewById<View>(R.id.rowFull)
         if (Build.VERSION.SDK_INT >= 34) {
-            btnFull.setOnClickListener {
+            rowFull.setOnClickListener {
                 open(
                     Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
                         .setData(Uri.parse("package:$packageName"))
                 )
             }
-        } else {
-            btnFull.visibility = View.GONE
         }
 
-        findViewById<Button>(R.id.btnBattery).setOnClickListener { requestBattery() }
+        findViewById<View>(R.id.rowBattery).setOnClickListener { requestBattery() }
     }
 
     override fun onResume() {
@@ -119,26 +121,54 @@ class SettingsActivity : AppCompatActivity() {
         updateLabels()
     }
 
+    private fun pickTime() {
+        val picker = MaterialTimePicker.Builder()
+            .setTimeFormat(TimeFormat.CLOCK_24H)
+            .setHour(Store.reminderHour(this))
+            .setMinute(Store.reminderMinute(this))
+            .setTitleText("Hora del recordatorio")
+            .build()
+        picker.addOnPositiveButtonClickListener {
+            Store.setReminder(this, picker.hour, picker.minute)
+            Scheduler.scheduleReminder(this)
+            updateLabels()
+            Anim.pop(txtTime)
+            Toast.makeText(
+                this, "Te recordaremos cada día a las ${hhmm(picker.hour, picker.minute)}",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        picker.show(supportFragmentManager, "hora")
+    }
+
     private fun hhmm(h: Int, m: Int) = String.format(Locale.US, "%02d:%02d", h, m)
 
-    private fun updateLabels() {
-        btnTime.text = "Hora del recordatorio: " + hhmm(Store.reminderHour(this), Store.reminderMinute(this))
-        btnDelay.text = "Sonar la alarma ${Store.alarmDelay(this)} min después si no la hice"
-        btnDelay.isEnabled = Store.alarmEnabled(this)
+    private fun status(v: TextView, ok: Boolean, warn: Boolean = false) {
+        v.text = if (ok) "Activado" else if (warn) "Revisar" else "Desactivado"
+        v.setTextColor(
+            ContextCompat.getColor(this, if (ok) R.color.done else R.color.danger)
+        )
+    }
 
-        val sb = StringBuilder()
-        sb.append(if (NotificationManagerCompat.from(this).areNotificationsEnabled()) "✅" else "❌")
-            .append(" Notificaciones\n")
-        sb.append(if (Scheduler.canExact(this)) "✅" else "❌").append(" Alarmas exactas\n")
+    private fun updateLabels() {
+        txtTime.text = hhmm(Store.reminderHour(this), Store.reminderMinute(this))
+        txtDelay.text = "${Store.alarmDelay(this)} min"
+        val alarmOn = Store.alarmEnabled(this)
+        findViewById<View>(R.id.rowDelay).alpha = if (alarmOn) 1f else 0.4f
+
+        status(findViewById(R.id.txtNotif), NotificationManagerCompat.from(this).areNotificationsEnabled())
+        status(findViewById(R.id.txtExact), Scheduler.canExact(this))
+
+        val txtFull = findViewById<TextView>(R.id.txtFull)
         if (Build.VERSION.SDK_INT >= 34) {
             val nm = getSystemService(NotificationManager::class.java)
-            sb.append(if (nm != null && nm.canUseFullScreenIntent()) "✅" else "❌")
-                .append(" Alarma en pantalla completa\n")
+            status(txtFull, nm != null && nm.canUseFullScreenIntent())
+        } else {
+            status(txtFull, true)
         }
+
         val pm = getSystemService(PowerManager::class.java)
-        sb.append(if (pm != null && pm.isIgnoringBatteryOptimizations(packageName)) "✅" else "⚠️")
-            .append(" Sin optimización de batería")
-        txtStatus.text = sb.toString()
+        status(findViewById(R.id.txtBattery), pm != null && pm.isIgnoringBatteryOptimizations(packageName), warn = true)
     }
 
     @SuppressLint("BatteryLife")
@@ -159,10 +189,5 @@ class SettingsActivity : AppCompatActivity() {
             Toast.makeText(this, "No se pudo abrir. Búscalo en Ajustes > Apps", Toast.LENGTH_LONG).show()
         }
         false
-    }
-
-    override fun onSupportNavigateUp(): Boolean {
-        finish()
-        return true
     }
 }

@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="naranja">#FF5722</color>
-    <color name="naranja_osc">#E64A19</color>
-    <color name="verde">#00BFA5</color>
-    <color name="verde_osc">#00897B</color>
-    <color name="rojo_alarma">#B71C1C</color>
-    <color name="hecho">#2E7D32</color>
+    <color name="bg">#F6F6F8</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="text">#111114</color>
+    <color name="text2">#8A8A94</color>
+    <color name="line">#ECECF1</color>
+    <color name="accent">#5B5BF0</color>
+    <color name="accent_soft">#ECECFE</color>
+    <color name="done">#22C55E</color>
+    <color name="done_soft">#E6F8EE</color>
+    <color name="danger">#EF4444</color>
+    <color name="alarm_bg">#0B0B10</color>
+    <color name="alarm_red">#FF4D5E</color>
+    <color name="launcher_bg">#5B5BF0</color>
 </resources>

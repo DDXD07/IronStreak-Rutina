@@ -1,0 +1,151 @@
+package com.ddxd.rutina
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.os.Handler
+import android.os.Looper
+import android.view.MotionEvent
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
+import android.widget.Toast
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+
+/** Paneles deslizables desde abajo. */
+object Sheets {
+
+    /** Elegir cuántas repeticiones / segundos / minutos hacer cada día. */
+    fun amount(
+        act: Activity,
+        title: String,
+        subtitle: String,
+        amount: Int,
+        unit: Medida,
+        onSave: (Int, Medida) -> Unit,
+        onRemove: (() -> Unit)? = null
+    ) {
+        val dialog = BottomSheetDialog(act)
+        val v = act.layoutInflater.inflate(R.layout.sheet_amount, null)
+        dialog.setContentView(v)
+
+        v.findViewById<TextView>(R.id.txtTitle).text = title
+        v.findViewById<TextView>(R.id.txtSubtitle).text = subtitle
+
+        val edt = v.findViewById<EditText>(R.id.edtAmount)
+        edt.setText(amount.toString())
+
+        val chips = v.findViewById<ChipGroup>(R.id.chipUnit)
+        chips.check(
+            when (unit) {
+                Medida.REPS -> R.id.chipReps
+                Medida.SEG -> R.id.chipSeg
+                Medida.MIN -> R.id.chipMin
+            }
+        )
+
+        fun selectedUnit(): Medida = when (chips.checkedChipId) {
+            R.id.chipSeg -> Medida.SEG
+            R.id.chipMin -> Medida.MIN
+            else -> Medida.REPS
+        }
+
+        fun bump(dir: Int) {
+            val step = if (selectedUnit() == Medida.SEG) 5 else 1
+            val n = ((edt.text.toString().toIntOrNull() ?: 0) + dir * step).coerceIn(1, 99999)
+            edt.setText(n.toString())
+            Anim.pop(edt, 1.08f)
+        }
+
+        repeatWhileHeld(v.findViewById(R.id.btnMinus)) { bump(-1) }
+        repeatWhileHeld(v.findViewById(R.id.btnPlus)) { bump(1) }
+
+        v.findViewById<Button>(R.id.btnSave).setOnClickListener {
+            val n = edt.text.toString().toIntOrNull() ?: 0
+            if (n <= 0) {
+                Toast.makeText(act, "Pon una cantidad mayor que 0", Toast.LENGTH_SHORT).show()
+                Anim.pop(edt, 1.2f)
+                return@setOnClickListener
+            }
+            onSave(n, selectedUnit())
+            dialog.dismiss()
+        }
+
+        val btnRemove = v.findViewById<Button>(R.id.btnRemove)
+        if (onRemove != null) {
+            btnRemove.visibility = View.VISIBLE
+            btnRemove.setOnClickListener {
+                onRemove()
+                dialog.dismiss()
+            }
+        }
+
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.behavior.skipCollapsed = true
+        dialog.show()
+    }
+
+    /** Crear un ejercicio propio. */
+    fun custom(act: Activity, onCreate: (String, String) -> Unit) {
+        val dialog = BottomSheetDialog(act)
+        val v = act.layoutInflater.inflate(R.layout.sheet_custom, null)
+        dialog.setContentView(v)
+
+        val edt = v.findViewById<EditText>(R.id.edtName)
+        val group = v.findViewById<ChipGroup>(R.id.chipGroups)
+        val names = ExerciseCatalog.groups.map { it.first }
+        for ((i, pair) in ExerciseCatalog.groups.withIndex()) {
+            val chip = act.layoutInflater.inflate(R.layout.item_chip, group, false) as Chip
+            chip.id = View.generateViewId()
+            chip.tag = i
+            chip.text = pair.second + "  " + pair.first
+            group.addView(chip)
+            if (pair.first == ExerciseCatalog.CUSTOM_GROUP) chip.isChecked = true
+        }
+
+        v.findViewById<Button>(R.id.btnCreate).setOnClickListener {
+            val name = edt.text.toString().trim()
+            if (name.isEmpty()) {
+                edt.error = "Escribe un nombre"
+                return@setOnClickListener
+            }
+            val chip = group.findViewById<Chip>(group.checkedChipId)
+            val idx = (chip?.tag as? Int) ?: names.indexOf(ExerciseCatalog.CUSTOM_GROUP)
+            dialog.dismiss()
+            onCreate(name, names[idx.coerceIn(0, names.size - 1)])
+        }
+
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.behavior.skipCollapsed = true
+        dialog.show()
+    }
+
+    /** Toque = un paso; mantener pulsado = repetir rápido. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun repeatWhileHeld(btn: View, action: () -> Unit) {
+        val handler = Handler(Looper.getMainLooper())
+        var runner: Runnable? = null
+        btn.setOnClickListener { action() }
+        btn.setOnLongClickListener {
+            val r = object : Runnable {
+                override fun run() {
+                    action()
+                    handler.postDelayed(this, 70)
+                }
+            }
+            runner = r
+            handler.post(r)
+            true
+        }
+        btn.setOnTouchListener { _, e ->
+            if (e.action == MotionEvent.ACTION_UP || e.action == MotionEvent.ACTION_CANCEL) {
+                runner?.let { handler.removeCallbacks(it) }
+                runner = null
+            }
+            false
+        }
+    }
+}

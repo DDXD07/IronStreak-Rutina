@@ -2,83 +2,125 @@ package com.ddxd.rutina
 
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
-import android.widget.Spinner
 import android.widget.TextView
-import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 
 /** Catálogo de ejercicios clasificados por músculo / parte del cuerpo. */
 class CatalogActivity : AppCompatActivity() {
 
     private lateinit var adapter: CatalogAdapter
+    private lateinit var recycler: RecyclerView
     private lateinit var btnDone: Button
     private var query = ""
+    private var groupFilter: String? = null
+    private var lastCount = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_catalog)
-        title = "Elige tus ejercicios"
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         adapter = CatalogAdapter { ex -> onPick(ex) }
-        val recycler = findViewById<RecyclerView>(R.id.recyclerCatalog)
+        recycler = findViewById(R.id.recyclerCatalog)
         recycler.layoutManager = LinearLayoutManager(this)
         recycler.adapter = adapter
+
+        findViewById<View>(R.id.btnBack).setOnClickListener { finishWithSlide() }
+        findViewById<View>(R.id.btnCreate).setOnClickListener {
+            Anim.pop(it)
+            createCustom()
+        }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = finishWithSlide()
+        })
 
         findViewById<EditText>(R.id.edtSearch).doAfterTextChanged {
             query = it?.toString() ?: ""
             refresh()
         }
         btnDone = findViewById(R.id.btnDone)
-        btnDone.setOnClickListener { finish() }
+        btnDone.setOnClickListener { finishWithSlide() }
+
+        buildFilterChips()
         refresh()
+    }
+
+    private fun buildFilterChips() {
+        val group = findViewById<ChipGroup>(R.id.chipFilter)
+        val inflater = layoutInflater
+        fun add(label: String, value: String?) {
+            val chip = inflater.inflate(R.layout.item_chip, group, false) as Chip
+            chip.id = View.generateViewId()
+            chip.text = label
+            chip.tag = value
+            group.addView(chip)
+            if (value == null) chip.isChecked = true
+        }
+        add("Todos", null)
+        for ((name, emoji) in ExerciseCatalog.groups) add("$emoji  $name", name)
+
+        group.setOnCheckedStateChangeListener { g, ids ->
+            val id = ids.firstOrNull() ?: return@setOnCheckedStateChangeListener
+            val chip = g.findViewById<Chip>(id)
+            groupFilter = chip?.tag as? String
+            refresh()
+            recycler.scrollToPosition(0)
+            recycler.scheduleLayoutAnimation()
+        }
     }
 
     private fun refresh() {
         val routine = Store.getRoutine(this).associateBy { it.id }
         val all = ExerciseCatalog.all + Store.getCustom(this)
         val q = ExerciseCatalog.normalize(query.trim())
-        val filtered = if (q.isEmpty()) all else all.filter {
-            ExerciseCatalog.normalize(it.name).contains(q) || ExerciseCatalog.normalize(it.group).contains(q)
+        val filtered = all.filter {
+            (groupFilter == null || it.group == groupFilter) &&
+                (q.isEmpty() || ExerciseCatalog.normalize(it.name).contains(q) ||
+                    ExerciseCatalog.normalize(it.group).contains(q))
         }
         val rows = mutableListOf<CatalogAdapter.Row>()
         for ((group, emoji) in ExerciseCatalog.groups) {
             val inGroup = filtered.filter { it.group == group }
             if (inGroup.isEmpty()) continue
-            val count = inGroup.count { it.id in routine }
-            val suffix = if (count > 0) "  ($count elegidos)" else ""
+            val chosen = inGroup.count { it.id in routine }
+            val suffix = if (chosen > 0) "  ·  $chosen elegidos" else ""
             rows.add(CatalogAdapter.Row.Header("$emoji  $group$suffix"))
             inGroup.forEach { rows.add(CatalogAdapter.Row.Item(it)) }
         }
         adapter.submit(rows, routine)
-        btnDone.text = "Listo · ${routine.size} ejercicios en tu rutina"
+
+        val n = routine.size
+        btnDone.text = if (n == 0) "Listo" else "Listo  ·  $n en tu rutina"
+        if (lastCount >= 0 && n != lastCount) Anim.pop(btnDone, 1.04f)
+        lastCount = n
     }
 
     private fun onPick(ex: Exercise) {
         val existing = Store.getRoutine(this).firstOrNull { it.id == ex.id }
-        Dialogs.amount(
+        Sheets.amount(
             this, ex.name,
+            ExerciseCatalog.emojiFor(ex.group) + "  " + ex.group,
             existing?.amount ?: ex.defaultAmount,
             existing?.unit ?: ex.unit,
             onSave = { n, u ->
                 Store.upsert(this, RoutineItem(ex.id, ex.name, ex.group, n, u))
+                adapter.highlight = ex.id
                 refresh()
             },
             onRemove = if (existing != null) {
                 {
                     Store.remove(this, ex.id)
+                    adapter.highlight = ex.id
                     refresh()
                 }
             } else {
@@ -88,48 +130,12 @@ class CatalogActivity : AppCompatActivity() {
     }
 
     private fun createCustom() {
-        val v = layoutInflater.inflate(R.layout.dialog_custom, null)
-        val edt = v.findViewById<EditText>(R.id.edtName)
-        val sp = v.findViewById<Spinner>(R.id.spGroup)
-        val names = ExerciseCatalog.groups.map { it.first }
-        sp.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, names)
-        sp.setSelection(names.indexOf(ExerciseCatalog.CUSTOM_GROUP).coerceAtLeast(0))
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Crear ejercicio")
-            .setView(v)
-            .setPositiveButton("Siguiente") { _, _ ->
-                val name = edt.text.toString().trim()
-                if (name.isEmpty()) {
-                    Toast.makeText(this, "Escribe un nombre", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                val group = names[sp.selectedItemPosition.coerceIn(0, names.size - 1)]
-                val ex = Exercise("custom_" + System.currentTimeMillis(), name, group, Medida.REPS)
-                Store.addCustom(this, ex)
-                refresh()
-                onPick(ex)
-            }
-            .setNegativeButton("Cancelar", null)
-            .show()
-    }
-
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.catalog, menu)
-        return true
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == R.id.action_custom) {
-            createCustom()
-            return true
+        Sheets.custom(this) { name, group ->
+            val ex = Exercise("custom_" + System.currentTimeMillis(), name, group, Medida.REPS)
+            Store.addCustom(this, ex)
+            refresh()
+            onPick(ex)
         }
-        return super.onOptionsItemSelected(item)
-    }
-
-    override fun onSupportNavigateUp(): Boolean {
-        finish()
-        return true
     }
 }
 
@@ -145,6 +151,9 @@ class CatalogAdapter(
     private var rows: List<Row> = emptyList()
     private var routine: Map<String, RoutineItem> = emptyMap()
 
+    /** Id del ejercicio recién cambiado, para animar su pastilla. */
+    var highlight: String? = null
+
     fun submit(newRows: List<Row>, newRoutine: Map<String, RoutineItem>) {
         rows = newRows
         routine = newRoutine
@@ -157,6 +166,7 @@ class CatalogAdapter(
 
     class ItemVH(v: View) : RecyclerView.ViewHolder(v) {
         val name: TextView = v.findViewById(R.id.txtName)
+        val sub: TextView = v.findViewById(R.id.txtSub)
         val state: TextView = v.findViewById(R.id.txtState)
     }
 
@@ -168,7 +178,7 @@ class CatalogAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inf = LayoutInflater.from(parent.context)
         return if (viewType == 0) {
-            HeaderVH(inf.inflate(R.layout.item_header, parent, false))
+            HeaderVH(inf.inflate(R.layout.item_section, parent, false))
         } else {
             ItemVH(inf.inflate(R.layout.item_catalog, parent, false))
         }
@@ -181,13 +191,26 @@ class CatalogAdapter(
                 val h = holder as ItemVH
                 val ctx = h.itemView.context
                 h.name.text = row.ex.name
+                h.sub.text = when (row.ex.unit) {
+                    Medida.REPS -> "Repeticiones"
+                    Medida.SEG -> "Por tiempo · segundos"
+                    Medida.MIN -> "Por tiempo · minutos"
+                }
                 val r = routine[row.ex.id]
                 if (r != null) {
-                    h.state.text = "✓ ${r.amount} ${r.unit.corto}"
-                    h.state.setTextColor(ContextCompat.getColor(ctx, R.color.hecho))
+                    h.state.text = "✓  ${r.amount} ${r.unit.corto}"
+                    h.state.setBackgroundResource(R.drawable.bg_pill_done)
+                    h.state.setTextColor(ContextCompat.getColor(ctx, R.color.done))
                 } else {
-                    h.state.text = "+ Añadir"
-                    h.state.setTextColor(ContextCompat.getColor(ctx, R.color.naranja))
+                    h.state.text = "Añadir"
+                    h.state.setBackgroundResource(R.drawable.bg_pill_add)
+                    h.state.setTextColor(ContextCompat.getColor(ctx, R.color.accent))
+                }
+                h.state.scaleX = 1f
+                h.state.scaleY = 1f
+                if (highlight == row.ex.id) {
+                    highlight = null
+                    Anim.pop(h.state, 1.25f)
                 }
                 h.itemView.setOnClickListener { onClick(row.ex) }
             }

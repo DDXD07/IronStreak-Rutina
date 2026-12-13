@@ -2,40 +2,82 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/rojo_alarma"
+    android:background="@color/alarm_bg"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:paddingStart="16dp"
+    android:paddingTop="24dp"
+    android:paddingEnd="16dp">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="220dp">
+
+        <View
+            android:id="@+id/pulse1"
+            android:layout_width="110dp"
+            android:layout_height="110dp"
+            android:layout_gravity="center"
+            android:alpha="0"
+            android:background="@drawable/bg_pulse" />
+
+        <View
+            android:id="@+id/pulse2"
+            android:layout_width="110dp"
+            android:layout_height="110dp"
+            android:layout_gravity="center"
+            android:alpha="0"
+            android:background="@drawable/bg_pulse" />
+
+        <FrameLayout
+            android:id="@+id/bell"
+            android:layout_width="110dp"
+            android:layout_height="110dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_alarm_core"
+            android:elevation="8dp">
+
+            <ImageView
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_gravity="center"
+                android:contentDescription="Alarma"
+                android:src="@drawable/ic_alarm"
+                android:tint="@android:color/white" />
+        </FrameLayout>
+    </FrameLayout>
 
     <TextView
+        android:id="@+id/alarmTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:fontFamily="sans-serif-medium"
         android:gravity="center"
-        android:text="⏰"
-        android:textSize="64sp" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:text="¡Es hora de ejercitarte!"
+        android:text="Es hora de moverte"
         android:textColor="@android:color/white"
-        android:textSize="26sp"
+        android:textSize="30sp"
         android:textStyle="bold" />
 
     <TextView
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center"
-        android:text="La alarma solo se apaga cuando marques que hiciste al menos un ejercicio."
-        android:textColor="@android:color/white"
-        android:textSize="16sp" />
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_alarm_hint"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp"
+        android:text="Marca un ejercicio como hecho para apagarla"
+        android:textColor="#CCFFFFFF"
+        android:textSize="14sp" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerAlarm"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="16dp"
-        android:layout_weight="1" />
+        android:layout_marginTop="18dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:layoutAnimation="@anim/layout_list"
+        android:paddingBottom="24dp" />
 </LinearLayout>
