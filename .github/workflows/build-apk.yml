@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,3 +34,15 @@ jobs:
         with:
           name: RutinaDiaria-APK
           path: RutinaDiaria.apk
+
+      - name: Guardar APK en la rama apk
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir /tmp/out && cp RutinaDiaria.apk /tmp/out/
+          cd /tmp/out
+          git init -q -b apk
+          git config user.name "DDXD07"
+          git config user.email "DDXD07@users.noreply.github.com"
+          git add RutinaDiaria.apk
+          git commit -qm "APK ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk
