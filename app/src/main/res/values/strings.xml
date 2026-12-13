@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rutina Diaria</string>
+    <string name="empty">Aún no tienes ejercicios en tu rutina.\n\nToca «Añadir ejercicios» para elegirlos por músculo y poner cuántas vas a hacer cada día.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="naranja">#FF5722</color>
+    <color name="naranja_osc">#E64A19</color>
+    <color name="verde">#00BFA5</color>
+    <color name="verde_osc">#00897B</color>
+    <color name="rojo_alarma">#B71C1C</color>
+    <color name="hecho">#2E7D32</color>
+</resources>
