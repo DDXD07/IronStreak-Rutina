@@ -14,6 +14,13 @@ App Android para tu itinerario diario de ejercicios.
 - Mantén pulsado un ejercicio para cambiar la cantidad o quitarlo.
 - Se reprograma sola tras reiniciar el teléfono.
 
+## IronStreak Pro (pago único, opcional)
+- 7 temas de color, estadísticas (rachas, tiempo, músculos), historial completo y copia de seguridad.
+- Propinas voluntarias. Sin anuncios.
+
+## Publicar en Google Play
+Consulta [PLAY_STORE.md](PLAY_STORE.md) y la [política de privacidad](PRIVACY.md).
+
 ## Cómo obtener el APK (sin instalar nada)
 1. Crea un repositorio nuevo en GitHub y sube **todo el contenido** de esta carpeta (incluida la carpeta oculta `.github`).
    - Desde la web: *Add file → Upload files* y arrastra los archivos.
