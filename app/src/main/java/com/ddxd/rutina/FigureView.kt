@@ -33,9 +33,9 @@ class FigureView @JvmOverloads constructor(
     private var by0 = 0f
     private var by1 = 2f
 
-    private val accent = ContextCompat.getColor(context, R.color.accent)
-    private val lineColor = ContextCompat.getColor(context, R.color.line)
-    private val propColor = ContextCompat.getColor(context, R.color.text2)
+    private val accent = Themes.color(context, R.color.accent)
+    private val lineColor = Themes.color(context, R.color.line)
+    private val propColor = Themes.color(context, R.color.text2)
     private val glowColor = 0xFFFF5FA2.toInt()
 
     private val limb = Paint(Paint.ANTI_ALIAS_FLAG).apply {

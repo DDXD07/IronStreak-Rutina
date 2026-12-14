@@ -1,6 +1,5 @@
 package com.ddxd.rutina
 
-import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
@@ -13,7 +12,6 @@ import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -22,7 +20,7 @@ import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import java.util.Locale
 
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : BaseActivity() {
 
     private val delays = intArrayOf(1, 5, 10, 15, 30, 45, 60, 90, 120, 180)
 
@@ -146,7 +144,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun status(v: TextView, ok: Boolean, warn: Boolean = false) {
         v.text = if (ok) "Activado" else if (warn) "Revisar" else "Desactivado"
         v.setTextColor(
-            ContextCompat.getColor(this, if (ok) R.color.done else R.color.danger)
+            Themes.color(this, if (ok) R.color.done else R.color.danger)
         )
     }
 
@@ -171,14 +169,15 @@ class SettingsActivity : AppCompatActivity() {
         status(findViewById(R.id.txtBattery), pm != null && pm.isIgnoringBatteryOptimizations(packageName), warn = true)
     }
 
-    @SuppressLint("BatteryLife")
     private fun requestBattery() {
-        val ok = open(
-            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                .setData(Uri.parse("package:$packageName")),
-            showError = false
-        )
-        if (!ok) open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        Toast.makeText(
+            this, "Busca «IronStreak» y elige «No optimizar» o «Sin restricciones»",
+            Toast.LENGTH_LONG
+        ).show()
+        val ok = open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), showError = false)
+        if (!ok) {
+            open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(Uri.parse("package:$packageName")))
+        }
     }
 
     private fun open(intent: Intent, showError: Boolean = true): Boolean = try {

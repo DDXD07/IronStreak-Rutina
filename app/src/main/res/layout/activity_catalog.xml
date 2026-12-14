@@ -40,7 +40,7 @@
             android:background="@drawable/bg_circle_soft"
             android:contentDescription="Crear ejercicio"
             android:src="@drawable/ic_add"
-            android:tint="@color/accent" />
+            android:tint="?attr/colorPrimary" />
     </LinearLayout>
 
     <com.google.android.material.textfield.TextInputLayout
@@ -55,7 +55,7 @@
         app:boxCornerRadiusBottomStart="18dp"
         app:boxCornerRadiusTopEnd="18dp"
         app:boxCornerRadiusTopStart="18dp"
-        app:boxStrokeColor="@color/accent"
+        app:boxStrokeColor="?attr/colorPrimary"
         app:boxStrokeWidth="1dp"
         app:hintEnabled="false"
         app:startIconDrawable="@drawable/ic_search"
@@ -107,6 +107,6 @@
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="16dp"
         android:textSize="16sp"
-        app:backgroundTint="@color/accent"
+        app:backgroundTint="?attr/colorPrimary"
         app:cornerRadius="18dp" />
 </LinearLayout>

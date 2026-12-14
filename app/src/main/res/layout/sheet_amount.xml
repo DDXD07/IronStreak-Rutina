@@ -140,7 +140,7 @@
         android:layout_marginTop="28dp"
         android:text="Guardar"
         android:textSize="16sp"
-        app:backgroundTint="@color/accent"
+        app:backgroundTint="?attr/colorPrimary"
         app:cornerRadius="18dp" />
 
     <com.google.android.material.button.MaterialButton

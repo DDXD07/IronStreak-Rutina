@@ -98,7 +98,7 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
                     android:max="1000"
-                    app:indicatorColor="@color/accent"
+                    app:indicatorColor="?attr/colorPrimary"
                     app:indicatorSize="190dp"
                     app:trackColor="@color/line"
                     app:trackCornerRadius="10dp"
@@ -118,7 +118,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:maxWidth="150dp"
-                        android:textColor="@color/accent"
+                        android:textColor="?attr/colorPrimary"
                         android:textSize="14sp" />
 
                     <TextView
@@ -172,7 +172,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:padding="0dp"
-                app:backgroundTint="@color/accent"
+                app:backgroundTint="?attr/colorPrimary"
                 app:cornerRadius="44dp"
                 app:icon="@drawable/ic_play"
                 app:iconGravity="textStart"

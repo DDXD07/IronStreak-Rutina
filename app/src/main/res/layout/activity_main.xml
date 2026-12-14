@@ -83,7 +83,7 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:max="100"
-                        app:indicatorColor="@color/accent"
+                        app:indicatorColor="?attr/colorPrimary"
                         app:indicatorSize="76dp"
                         app:trackColor="@color/line"
                         app:trackCornerRadius="8dp"
@@ -161,7 +161,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
                         android:text="Ver semana ›"
-                        android:textColor="@color/accent"
+                        android:textColor="?attr/colorPrimary"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -239,7 +239,7 @@
         android:layout_margin="20dp"
         android:text="Añadir"
         android:textColor="@android:color/white"
-        app:backgroundTint="@color/accent"
+        app:backgroundTint="?attr/colorPrimary"
         app:icon="@drawable/ic_add"
         app:iconTint="@android:color/white" />
 

@@ -17,7 +17,6 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.CircularProgressIndicator
@@ -29,7 +28,7 @@ import kotlin.math.ceil
  *  - guiado (Kegel, etc.): series de «contrae / relaja».
  * Al terminar marca el ejercicio como hecho.
  */
-class TimerActivity : AppCompatActivity() {
+class TimerActivity : BaseActivity() {
 
     companion object {
         private const val EXTRA_ID = "id"
@@ -228,7 +227,7 @@ class TimerActivity : AppCompatActivity() {
         figure.glowTarget = null
         btnPlay.setIconResource(R.drawable.ic_play)
         btnPlay.text = ""
-        ring.setIndicatorColor(ContextCompat.getColor(this, R.color.accent))
+        ring.setIndicatorColor(Themes.color(this, R.color.accent))
         ringBox.animate().scaleX(1f).scaleY(1f).setDuration(300).start()
         render()
     }
@@ -237,7 +236,7 @@ class TimerActivity : AppCompatActivity() {
 
     private fun renderReps() {
         ring.setProgressCompat(1000, false)
-        ring.setIndicatorColor(ContextCompat.getColor(this, R.color.accent_soft))
+        ring.setIndicatorColor(Themes.color(this, R.color.accent_soft))
         txtPhase.text = "Objetivo"
         txtTime.text = item.amount.toString()
         txtRound.text = item.unit.largo
@@ -317,8 +316,8 @@ class TimerActivity : AppCompatActivity() {
 
     private fun onPhase(seg: Seg, first: Boolean) {
         val color = if (seg.work) R.color.accent else R.color.done
-        ring.setIndicatorColor(ContextCompat.getColor(this, color))
-        txtPhase.setTextColor(ContextCompat.getColor(this, color))
+        ring.setIndicatorColor(Themes.color(this, color))
+        txtPhase.setTextColor(Themes.color(this, color))
         if (guided != null) {
             figure.glowTarget = if (seg.work) 1f else 0f
             // el anillo «se infla» al contraer y se relaja al soltar
@@ -347,8 +346,8 @@ class TimerActivity : AppCompatActivity() {
 
         figure.glowTarget = null
         ring.setProgressCompat(1000, true)
-        ring.setIndicatorColor(ContextCompat.getColor(this, R.color.done))
-        txtPhase.setTextColor(ContextCompat.getColor(this, R.color.done))
+        ring.setIndicatorColor(Themes.color(this, R.color.done))
+        txtPhase.setTextColor(Themes.color(this, R.color.done))
         txtPhase.text = "Completado"
         txtTime.text = if (timed) "¡Listo!" else "✓"
         txtRound.text = "Marcado como hecho ✓"

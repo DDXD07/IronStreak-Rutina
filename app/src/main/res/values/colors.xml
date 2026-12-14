@@ -13,4 +13,18 @@
     <color name="alarm_bg">#0B0B10</color>
     <color name="alarm_red">#FF4D5E</color>
     <color name="launcher_bg">#5B5BF0</color>
+    <color name="th_indigo">#5B5BF0</color>
+    <color name="th_indigo_soft">#ECECFE</color>
+    <color name="th_coral">#F0573A</color>
+    <color name="th_coral_soft">#FDECE8</color>
+    <color name="th_mint">#0E9F7A</color>
+    <color name="th_mint_soft">#E1F5EE</color>
+    <color name="th_rose">#E0457B</color>
+    <color name="th_rose_soft">#FCE8EF</color>
+    <color name="th_amber">#C97F00</color>
+    <color name="th_amber_soft">#FBF1DC</color>
+    <color name="th_blue">#2F7DF6</color>
+    <color name="th_blue_soft">#E6F0FE</color>
+    <color name="th_graphite">#3B3B46</color>
+    <color name="th_graphite_soft">#EDEDF2</color>
 </resources>

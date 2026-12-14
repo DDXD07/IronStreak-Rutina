@@ -95,7 +95,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/accent"
+                    android:textColor="?attr/colorPrimary"
                     android:textSize="22sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -108,7 +108,7 @@
                 android:layout_marginTop="8dp"
                 android:layout_marginEnd="6dp"
                 android:max="100"
-                app:indicatorColor="@color/accent"
+                app:indicatorColor="?attr/colorPrimary"
                 app:trackColor="@color/line"
                 app:trackCornerRadius="4dp"
                 app:trackThickness="8dp" />
@@ -195,7 +195,7 @@
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="16dp"
         android:textSize="15sp"
-        app:backgroundTint="@color/accent"
+        app:backgroundTint="?attr/colorPrimary"
         app:cornerRadius="18dp"
         app:icon="@drawable/ic_add"
         app:iconGravity="textStart" />

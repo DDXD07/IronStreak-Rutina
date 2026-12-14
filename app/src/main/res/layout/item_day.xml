@@ -29,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:max="100"
-            app:indicatorColor="@color/accent"
+            app:indicatorColor="?attr/colorPrimary"
             app:indicatorSize="38dp"
             app:trackColor="@color/line"
             app:trackCornerRadius="3dp"

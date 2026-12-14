@@ -42,10 +42,10 @@ object WeekUi {
 
             letter.text = Week.LETTERS[i]
             num.text = Week.dayNumber(keys[i]).toString()
-            letter.setTextColor(ContextCompat.getColor(ctx, if (isToday) R.color.accent else R.color.text2))
+            letter.setTextColor(Themes.color(ctx, if (isToday) R.color.accent else R.color.text2))
             num.setTypeface(null, if (isToday || day == selected) Typeface.BOLD else Typeface.NORMAL)
             num.setTextColor(
-                ContextCompat.getColor(
+                Themes.color(
                     ctx, when {
                         day == selected -> R.color.accent
                         planned == 0 || isFuture -> R.color.text2
@@ -53,7 +53,7 @@ object WeekUi {
                     }
                 )
             )
-            ring.setIndicatorColor(ContextCompat.getColor(ctx, if (pct >= 100) R.color.done else R.color.accent))
+            ring.setIndicatorColor(Themes.color(ctx, if (pct >= 100) R.color.done else R.color.accent))
             ring.setProgressCompat(pct, animate)
             num.background = if (day == selected) {
                 ContextCompat.getDrawable(ctx, R.drawable.bg_circle_soft)
@@ -91,7 +91,7 @@ object WeekUi {
             val target = (full * frac).toInt()
             fill.alpha = if (frac >= 1f) 1f else 0.75f
             fill.background = ContextCompat.getDrawable(ctx, R.drawable.bg_bar_fill)
-            if (frac >= 1f) fill.background?.setTint(ContextCompat.getColor(ctx, R.color.done))
+            if (frac >= 1f) fill.background?.setTint(Themes.color(ctx, R.color.done))
             val lp = fill.layoutParams
             if (!animate) {
                 lp.height = target

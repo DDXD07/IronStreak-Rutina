@@ -13,7 +13,6 @@ import android.view.View
 import android.widget.Toast
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -25,7 +24,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : BaseActivity() {
 
     private lateinit var adapter: RoutineAdapter
     private lateinit var recycler: RecyclerView
@@ -154,7 +153,7 @@ class MainActivity : AppCompatActivity() {
 
         ring.setProgressCompat(pct, animate)
         ring.setIndicatorColor(
-            ContextCompat.getColor(this, if (pct == 100) R.color.done else R.color.accent)
+            Themes.color(this, if (pct == 100) R.color.done else R.color.accent)
         )
         animatePercent(pct, animate)
 

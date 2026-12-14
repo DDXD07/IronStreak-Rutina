@@ -10,4 +10,18 @@
     <color name="done">#34D399</color>
     <color name="done_soft">#123227</color>
     <color name="danger">#F87171</color>
+    <color name="th_indigo">#8080FF</color>
+    <color name="th_indigo_soft">#24244A</color>
+    <color name="th_coral">#FF7A5C</color>
+    <color name="th_coral_soft">#3D1F18</color>
+    <color name="th_mint">#34D3A6</color>
+    <color name="th_mint_soft">#0F3328</color>
+    <color name="th_rose">#FF78A6</color>
+    <color name="th_rose_soft">#3C1726</color>
+    <color name="th_amber">#FFB830</color>
+    <color name="th_amber_soft">#3A2A08</color>
+    <color name="th_blue">#5C9DFF</color>
+    <color name="th_blue_soft">#16284A</color>
+    <color name="th_graphite">#D4D4DE</color>
+    <color name="th_graphite_soft">#2A2A33</color>
 </resources>

@@ -8,7 +8,6 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -17,7 +16,7 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 
 /** Catálogo de ejercicios clasificados por músculo / parte del cuerpo. */
-class CatalogActivity : AppCompatActivity() {
+class CatalogActivity : BaseActivity() {
 
     companion object {
         const val EXTRA_DAY = "day"
@@ -215,11 +214,11 @@ class CatalogAdapter(
                 if (r != null) {
                     h.state.text = "✓  ${r.amount} ${r.unit.corto}"
                     h.state.setBackgroundResource(R.drawable.bg_pill_done)
-                    h.state.setTextColor(ContextCompat.getColor(ctx, R.color.done))
+                    h.state.setTextColor(Themes.color(ctx, R.color.done))
                 } else {
                     h.state.text = "Añadir"
                     h.state.setBackgroundResource(R.drawable.bg_pill_add)
-                    h.state.setTextColor(ContextCompat.getColor(ctx, R.color.accent))
+                    h.state.setTextColor(Themes.color(ctx, R.color.accent))
                 }
                 h.state.scaleX = 1f
                 h.state.scaleY = 1f

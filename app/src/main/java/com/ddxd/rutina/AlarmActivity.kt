@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
@@ -13,7 +12,9 @@ import androidx.recyclerview.widget.RecyclerView
  * Pantalla de alarma: muestra los ejercicios pendientes.
  * La alarma solo se apaga al marcar al menos uno como hecho.
  */
-class AlarmActivity : AppCompatActivity() {
+class AlarmActivity : BaseActivity() {
+
+    override val darkBars = true
 
     companion object {
         const val EXTRA_RING = "ring"

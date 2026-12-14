@@ -7,13 +7,12 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
 /** Semanas anteriores con su porcentaje y barras por día. */
-class HistoryActivity : AppCompatActivity() {
+class HistoryActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,7 +65,7 @@ class HistoryActivity : AppCompatActivity() {
             h.detail.text = "${w.totalDone} de ${w.totalPlanned} ejercicios · ${w.perfectDays} días completos"
             h.pct.text = "${w.percent}%"
             h.pct.setTextColor(
-                ContextCompat.getColor(
+                Themes.color(
                     ctx, when {
                         w.percent >= 100 -> R.color.done
                         w.percent >= 50 -> R.color.accent

@@ -256,6 +256,11 @@ object Store {
         prefs(ctx).edit().putLong("alarm_at", at).apply()
     }
 
+    fun accent(ctx: Context): String = prefs(ctx).getString("accent", "indigo") ?: "indigo"
+    fun setAccent(ctx: Context, key: String) {
+        prefs(ctx).edit().putString("accent", key).apply()
+    }
+
     fun askedPermissions(ctx: Context): Boolean = prefs(ctx).getBoolean("asked_perm", false)
     fun setAskedPermissions(ctx: Context) {
         prefs(ctx).edit().putBoolean("asked_perm", true).apply()
