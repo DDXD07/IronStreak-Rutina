@@ -7,7 +7,13 @@ import android.content.Intent
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         Notifs.createChannels(ctx)
+        val archived = Store.checkWeekRollover(ctx)
         when (intent.action) {
+            Scheduler.ACTION_WEEK -> {
+                Scheduler.scheduleWeekly(ctx)
+                if (archived != null) Notifs.showWeekSummary(ctx, archived)
+            }
+
             Scheduler.ACTION_REMINDER -> {
                 // programar el de mañana
                 Scheduler.scheduleReminder(ctx)

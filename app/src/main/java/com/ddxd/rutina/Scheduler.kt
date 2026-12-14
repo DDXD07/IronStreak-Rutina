@@ -12,6 +12,8 @@ object Scheduler {
     const val ACTION_REMINDER = "com.ddxd.rutina.REMINDER"
     const val ACTION_ALARM = "com.ddxd.rutina.ALARM"
     const val ACTION_TIMER_DONE = "com.ddxd.rutina.TIMER_DONE"
+    const val ACTION_WEEK = "com.ddxd.rutina.NEW_WEEK"
+    private const val REQ_WEEK = 5
     private const val REQ_TIMER = 4
 
     private const val REQ_REMINDER = 1
@@ -112,9 +114,26 @@ object Scheduler {
         alarmManager(ctx).cancel(timerIntent(ctx, null, null))
     }
 
+    /** Programa el reinicio semanal: el próximo lunes a las 00:00. */
+    fun scheduleWeekly(ctx: Context) {
+        val at = Week.nextStart().timeInMillis + 1_000L
+        val am = alarmManager(ctx)
+        val pi = broadcast(ctx, ACTION_WEEK, REQ_WEEK)
+        try {
+            if (canExact(ctx)) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
+        } catch (e: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }
+    }
+
     /** Tras reiniciar el teléfono: vuelve a programar todo. */
     fun restoreAll(ctx: Context) {
         scheduleReminder(ctx)
+        scheduleWeekly(ctx)
         val at = Store.pendingAlarmAt(ctx)
         val now = System.currentTimeMillis()
         if (at > now) {

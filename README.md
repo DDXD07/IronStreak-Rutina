@@ -8,6 +8,7 @@ App Android para tu itinerario diario de ejercicios.
 - **Pantalla principal**: la cantidad, el nombre y una casilla «Hecho» por ejercicio, con barra de progreso. Cada día empieza de cero.
 - **Notificación diaria** a la hora que elijas (por defecto 08:00) con la lista de lo que falta.
 - **Alarma**: si pasado el tiempo de espera (por defecto 30 min) sigues sin terminar, suena una alarma en bucle con vibración, incluso con la pantalla bloqueada. **Solo se apaga marcando un ejercicio como hecho.**
+- **Mi semana**: elige qué días haces cada ejercicio, mira el progreso diario y cada lunes a las 12:00 AM se guarda en el **historial** y empieza de cero.
 - **Animación en bucle** de cómo se hace cada ejercicio (botón ▶ Comenzar).
 - **Cronómetro** ⏱ para los ejercicios por tiempo y temporizador guiado por series para los Kegel; al terminar se marca como hecho.
 - Mantén pulsado un ejercicio para cambiar la cantidad o quitarlo.

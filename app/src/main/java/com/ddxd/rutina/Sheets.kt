@@ -25,7 +25,8 @@ object Sheets {
         subtitle: String,
         amount: Int,
         unit: Medida,
-        onSave: (Int, Medida) -> Unit,
+        days: Set<Int>,
+        onSave: (Int, Medida, Set<Int>) -> Unit,
         onRemove: (() -> Unit)? = null
     ) {
         val dialog = BottomSheetDialog(act)
@@ -60,6 +61,18 @@ object Sheets {
             Anim.pop(edt, 1.08f)
         }
 
+        val dayGroup = v.findViewById<ChipGroup>(R.id.chipDays)
+        val dayChips = (1..7).map { d ->
+            val chip = act.layoutInflater.inflate(R.layout.item_day_chip, dayGroup, false) as Chip
+            chip.id = View.generateViewId()
+            chip.text = Week.LETTERS[d - 1]
+            chip.isChecked = d in days
+            chip.setOnCheckedChangeListener { c, _ -> Anim.pop(c, 1.12f) }
+            dayGroup.addView(chip)
+            chip
+        }
+        fun selectedDays(): Set<Int> = (1..7).filter { dayChips[it - 1].isChecked }.toSet()
+
         repeatWhileHeld(v.findViewById(R.id.btnMinus)) { bump(-1) }
         repeatWhileHeld(v.findViewById(R.id.btnPlus)) { bump(1) }
 
@@ -70,7 +83,13 @@ object Sheets {
                 Anim.pop(edt, 1.2f)
                 return@setOnClickListener
             }
-            onSave(n, selectedUnit())
+            val ds = selectedDays()
+            if (ds.isEmpty()) {
+                Toast.makeText(act, "Elige al menos un día", Toast.LENGTH_SHORT).show()
+                Anim.pop(dayGroup, 1.05f)
+                return@setOnClickListener
+            }
+            onSave(n, selectedUnit(), ds)
             dialog.dismiss()
         }
 

@@ -19,6 +19,13 @@ import com.google.android.material.chip.ChipGroup
 /** Catálogo de ejercicios clasificados por músculo / parte del cuerpo. */
 class CatalogActivity : AppCompatActivity() {
 
+    companion object {
+        const val EXTRA_DAY = "day"
+    }
+
+    /** Día (1..7) desde el que se abrió el catálogo en «Mi semana», o 0. */
+    private var forDay = 0
+
     private lateinit var adapter: CatalogAdapter
     private lateinit var recycler: RecyclerView
     private lateinit var btnDone: Button
@@ -29,6 +36,7 @@ class CatalogActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_catalog)
+        forDay = intent.getIntExtra(EXTRA_DAY, 0)
 
         adapter = CatalogAdapter { ex -> onPick(ex) }
         recycler = findViewById(R.id.recyclerCatalog)
@@ -112,8 +120,14 @@ class CatalogActivity : AppCompatActivity() {
             ExerciseCatalog.emojiFor(ex.group) + "  " + ex.group,
             existing?.amount ?: ex.defaultAmount,
             existing?.unit ?: ex.unit,
-            onSave = { n, u ->
-                Store.upsert(this, RoutineItem(ex.id, ex.name, ex.group, n, u))
+            when {
+                existing != null && forDay in 1..7 -> existing.days + forDay
+                existing != null -> existing.days
+                forDay in 1..7 -> setOf(forDay)
+                else -> Week.ALL
+            },
+            onSave = { n, u, days ->
+                Store.upsert(this, RoutineItem(ex.id, ex.name, ex.group, n, u, days))
                 adapter.highlight = ex.id
                 refresh()
             },

@@ -13,7 +13,9 @@ data class RoutineItem(
     val name: String,
     val group: String,
     val amount: Int,
-    val unit: Medida
+    val unit: Medida,
+    /** Días de la semana en que toca (1 = lunes … 7 = domingo). */
+    val days: Set<Int> = Week.ALL
 )
 
 /** Guarda la rutina, lo hecho cada día y los ajustes en el teléfono. */
@@ -39,7 +41,8 @@ object Store {
                     o.optString("name"),
                     o.optString("group"),
                     o.optInt("amount", 10),
-                    Medida.fromKey(o.optString("unit"))
+                    Medida.fromKey(o.optString("unit")),
+                    readDays(o.optJSONArray("days"))
                 )
             )
         }
@@ -56,10 +59,27 @@ object Store {
                     .put("group", r.group)
                     .put("amount", r.amount)
                     .put("unit", r.unit.key)
+                    .put("days", JSONArray(r.days.sorted()))
             )
         }
         prefs(ctx).edit().putString("routine", arr.toString()).apply()
     }
+
+    private fun readDays(a: JSONArray?): Set<Int> {
+        if (a == null || a.length() == 0) return Week.ALL
+        val set = HashSet<Int>()
+        for (i in 0 until a.length()) {
+            val d = a.optInt(i, 0)
+            if (d in 1..7) set.add(d)
+        }
+        return if (set.isEmpty()) Week.ALL else set
+    }
+
+    /** Ejercicios que tocan un día de la semana. */
+    fun itemsFor(ctx: Context, day: Int): List<RoutineItem> = getRoutine(ctx).filter { day in it.days }
+
+    /** Ejercicios de hoy. */
+    fun todayItems(ctx: Context): List<RoutineItem> = itemsFor(ctx, Week.dayOfWeek())
 
     fun upsert(ctx: Context, item: RoutineItem) {
         val list = getRoutine(ctx)
@@ -73,29 +93,109 @@ object Store {
         setDone(ctx, id, false)
     }
 
-    // ---------- Hecho hoy ----------
+    // ---------- Hecho por día ----------
 
-    fun doneToday(ctx: Context): MutableSet<String> {
-        val s = prefs(ctx).getStringSet("done_" + todayKey(), null) ?: emptySet()
+    fun doneOn(ctx: Context, dateKey: String): MutableSet<String> {
+        val s = prefs(ctx).getStringSet("done_$dateKey", null) ?: emptySet()
         return HashSet(s)
     }
 
+    fun doneToday(ctx: Context): MutableSet<String> = doneOn(ctx, todayKey())
+
     fun setDone(ctx: Context, id: String, done: Boolean) {
-        val p = prefs(ctx)
-        val key = "done_" + todayKey()
-        val set = doneToday(ctx)
+        val key = todayKey()
+        val set = doneOn(ctx, key)
         if (done) set.add(id) else set.remove(id)
-        val ed = p.edit()
-        // limpiar días anteriores
-        for (k in p.all.keys) {
-            if (k.startsWith("done_") && k != key) ed.remove(k)
-        }
-        ed.putStringSet(key, set).apply()
+        prefs(ctx).edit()
+            .putStringSet("done_$key", set)
+            .putInt("plan_$key", todayItems(ctx).size)
+            .apply()
     }
 
+    /** Lo que falta hoy. */
     fun pending(ctx: Context): List<RoutineItem> {
         val done = doneToday(ctx)
-        return getRoutine(ctx).filter { it.id !in done }
+        return todayItems(ctx).filter { it.id !in done }
+    }
+
+    /** Cuántos ejercicios tocaban un día (lo guardado ese día, o la rutina actual). */
+    fun plannedOn(ctx: Context, dateKey: String, day: Int): Int {
+        val saved = prefs(ctx).getInt("plan_$dateKey", -1)
+        return if (saved >= 0 && dateKey != todayKey()) saved else itemsFor(ctx, day).size
+    }
+
+    /** Cuántos se hicieron un día (solo cuenta los que tocaban). */
+    fun doneCountOn(ctx: Context, dateKey: String, day: Int): Int {
+        val done = doneOn(ctx, dateKey)
+        val planned = plannedOn(ctx, dateKey, day)
+        val inPlan = itemsFor(ctx, day).count { it.id in done }
+        return maxOf(inPlan, minOf(done.size, planned)).coerceAtMost(planned)
+    }
+
+    // ---------- Semana e historial ----------
+
+    /** Progreso de la semana actual. */
+    fun currentWeek(ctx: Context): WeekRecord = recordFor(ctx, Week.currentStartKey())
+
+    private fun recordFor(ctx: Context, startKey: String): WeekRecord {
+        val keys = Week.dayKeys(startKey)
+        val planned = IntArray(7) { plannedOn(ctx, keys[it], it + 1) }
+        val done = IntArray(7) { doneCountOn(ctx, keys[it], it + 1) }
+        return WeekRecord(startKey, planned, done)
+    }
+
+    /**
+     * Si empezó una semana nueva (lunes 00:00), guarda la anterior en el historial
+     * y la reinicia. Devuelve el resumen archivado, o null si no hubo cambio.
+     */
+    fun checkWeekRollover(ctx: Context): WeekRecord? {
+        val p = prefs(ctx)
+        val current = Week.currentStartKey()
+        val stored = p.getString("week", null)
+        if (stored == null) {
+            p.edit().putString("week", current).apply()
+            return null
+        }
+        if (stored >= current) return null
+
+        val rec = recordFor(ctx, stored)
+        val ed = p.edit()
+        if (rec.totalPlanned > 0 || rec.totalDone > 0) {
+            val arr = try { JSONArray(p.getString("history", "[]")) } catch (e: Exception) { JSONArray() }
+            val out = JSONArray()
+            out.put(
+                JSONObject()
+                    .put("start", rec.start)
+                    .put("p", JSONArray(rec.planned.toList()))
+                    .put("d", JSONArray(rec.done.toList()))
+            )
+            for (i in 0 until minOf(arr.length(), 155)) out.put(arr.get(i))
+            ed.putString("history", out.toString())
+        }
+        // borrar los registros diarios de semanas anteriores
+        for (k in p.all.keys) {
+            if ((k.startsWith("done_") || k.startsWith("plan_")) && k.substring(5) < current) ed.remove(k)
+        }
+        ed.putString("week", current).apply()
+        return rec
+    }
+
+    fun history(ctx: Context): List<WeekRecord> {
+        val arr = try { JSONArray(prefs(ctx).getString("history", "[]")) } catch (e: Exception) { JSONArray() }
+        val list = mutableListOf<WeekRecord>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val pa = o.optJSONArray("p") ?: continue
+            val da = o.optJSONArray("d") ?: continue
+            list.add(
+                WeekRecord(
+                    o.optString("start"),
+                    IntArray(7) { pa.optInt(it, 0) },
+                    IntArray(7) { da.optInt(it, 0) }
+                )
+            )
+        }
+        return list
     }
 
     // ---------- Ejercicios creados por el usuario ----------

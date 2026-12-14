@@ -118,6 +118,21 @@
             app:chipCornerRadius="100dp" />
     </com.google.android.material.chip.ChipGroup>
 
+    <TextView
+        style="@style/Label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="22dp"
+        android:text="Qué días lo harás" />
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/chipDays"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        app:chipSpacingHorizontal="4dp"
+        app:singleLine="true" />
+
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSave"
         android:layout_width="match_parent"

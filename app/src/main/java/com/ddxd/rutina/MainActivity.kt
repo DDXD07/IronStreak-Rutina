@@ -77,6 +77,9 @@ class MainActivity : AppCompatActivity() {
         })
 
         fab.setOnClickListener { openWithSlide(Intent(this, CatalogActivity::class.java)) }
+        findViewById<View>(R.id.weekRow).setOnClickListener {
+            openWithSlide(Intent(this, CalendarActivity::class.java))
+        }
         findViewById<View>(R.id.btnSettings).setOnClickListener {
             it.animate().rotationBy(90f).setDuration(300).start()
             openWithSlide(Intent(this, SettingsActivity::class.java))
@@ -90,6 +93,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         Scheduler.scheduleReminder(this)
+        Scheduler.scheduleWeekly(this)
 
         if (!Store.askedPermissions(this)) {
             Store.setAskedPermissions(this)
@@ -99,6 +103,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        Store.checkWeekRollover(this)?.let { rec ->
+            Toast.makeText(
+                this, "¡Nueva semana! La anterior quedó en el historial con un ${rec.percent}%",
+                Toast.LENGTH_LONG
+            ).show()
+        }
         refresh()
     }
 
@@ -112,7 +122,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refresh() {
-        val routine = Store.getRoutine(this)
+        val routine = Store.todayItems(this)
         val done = Store.doneToday(this)
         adapter.submit(routine, done)
         if (firstShow && routine.isNotEmpty()) {
@@ -124,11 +134,19 @@ class MainActivity : AppCompatActivity() {
         txtDate.text = greeting() + " · " + fmt.format(Date())
 
         empty.visibility = if (routine.isEmpty()) View.VISIBLE else View.GONE
+        val anyRoutine = Store.getRoutine(this).isNotEmpty()
+        findViewById<TextView>(R.id.emptyTitle).text = if (anyRoutine) "Hoy toca descanso" else "Arma tu rutina"
+        findViewById<TextView>(R.id.emptyText).text = if (anyRoutine) {
+            "No tienes ejercicios para hoy. Toca «Esta semana» para planificar tus días."
+        } else {
+            "Elige ejercicios por músculo y qué días de la semana los harás."
+        }
+        findViewById<TextView>(R.id.emptyEmoji).text = if (anyRoutine) "😌" else "🏋️"
         updateProgress(animate = true)
     }
 
     private fun updateProgress(animate: Boolean) {
-        val routine = Store.getRoutine(this)
+        val routine = Store.todayItems(this)
         val done = Store.doneToday(this)
         val count = routine.count { it.id in done }
         val total = routine.size
@@ -145,7 +163,11 @@ class MainActivity : AppCompatActivity() {
             count == total -> "¡Completado!"
             else -> "$count de $total hechos"
         }
+        val week = Store.currentWeek(this)
+        WeekUi.bindStrip(findViewById(R.id.weekStrip), week, null, animate, null)
+        findViewById<TextView>(R.id.txtWeek).text = "${week.percent}% · Ver semana ›"
         txtHint.text = when {
+            total == 0 && Store.getRoutine(this).isNotEmpty() -> "Día de descanso"
             total == 0 -> "Toca «Añadir» para empezar"
             count == total -> "Gran trabajo hoy 🎉"
             count == 0 -> "Empecemos 💪"
@@ -195,9 +217,9 @@ class MainActivity : AppCompatActivity() {
         Sheets.amount(
             this, item.name,
             ExerciseCatalog.emojiFor(item.group) + "  " + item.group,
-            item.amount, item.unit,
-            onSave = { n, u ->
-                Store.upsert(this, item.copy(amount = n, unit = u))
+            item.amount, item.unit, item.days,
+            onSave = { n, u, days ->
+                Store.upsert(this, item.copy(amount = n, unit = u, days = days))
                 refresh()
             },
             onRemove = {
