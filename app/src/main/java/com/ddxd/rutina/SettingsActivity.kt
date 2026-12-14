@@ -20,7 +20,39 @@ import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import java.util.Locale
 
+const val PRIVACY_URL = "https://github.com/DDXD07/IronStreak-Rutina/blob/main/PRIVACY.md"
+
 class SettingsActivity : BaseActivity() {
+
+    private val exportFile = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            contentResolver.openOutputStream(uri)?.use { it.write(Store.exportJson(this).toByteArray()) }
+            Toast.makeText(this, "Copia guardada ✓", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "No se pudo guardar la copia", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private val importFile = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val text = try {
+            contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+        } catch (e: Exception) {
+            null
+        }
+        if (text != null && Store.importJson(this, text)) {
+            Scheduler.restoreAll(this)
+            Toast.makeText(this, "Copia restaurada ✓", Toast.LENGTH_SHORT).show()
+            recreate()
+        } else {
+            Toast.makeText(this, "Ese archivo no es una copia de IronStreak", Toast.LENGTH_LONG).show()
+        }
+    }
 
     private val delays = intArrayOf(1, 5, 10, 15, 30, 45, 60, 90, 120, 180)
 
@@ -112,6 +144,37 @@ class SettingsActivity : BaseActivity() {
         }
 
         findViewById<View>(R.id.rowBattery).setOnClickListener { requestBattery() }
+
+        // ----- Pro y extras -----
+        findViewById<View>(R.id.cardPro).setOnClickListener {
+            openWithSlide(Intent(this, ProActivity::class.java))
+        }
+        findViewById<View>(R.id.rowTheme).setOnClickListener {
+            Sheets.theme(this) { recreate() }
+        }
+        findViewById<View>(R.id.rowStats).setOnClickListener {
+            if (ProActivity.require(this)) openWithSlide(Intent(this, StatsActivity::class.java))
+        }
+        findViewById<View>(R.id.rowExport).setOnClickListener {
+            if (ProActivity.require(this)) exportFile.launch("IronStreak-copia-${Store.todayKey()}.json")
+        }
+        findViewById<View>(R.id.rowImport).setOnClickListener {
+            if (!ProActivity.require(this)) return@setOnClickListener
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Importar copia")
+                .setMessage("Se reemplazarán tu rutina, tu progreso y tus ajustes por los de la copia. ¿Continuar?")
+                .setPositiveButton("Elegir archivo") { _, _ -> importFile.launch(arrayOf("application/json", "*/*")) }
+                .setNegativeButton("Cancelar", null)
+                .show()
+        }
+        findViewById<View>(R.id.rowTips).setOnClickListener {
+            openWithSlide(Intent(this, ProActivity::class.java))
+        }
+        findViewById<View>(R.id.rowPrivacy).setOnClickListener {
+            open(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
+        }
+        findViewById<TextView>(R.id.txtVersion).text =
+            "IronStreak ${BuildConfig.VERSION_NAME}" + if (BuildConfig.DEBUG) " · versión de pruebas" else ""
     }
 
     override fun onResume() {
@@ -149,6 +212,11 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun updateLabels() {
+        val pro = Pro.isPro(this)
+        findViewById<TextView>(R.id.txtProStatus).text =
+            if (pro) "Activo ✓ · ¡gracias por tu apoyo!" else "Temas, estadísticas, historial completo y copias"
+        findViewById<TextView>(R.id.txtTheme).text = Themes.current(this).name
+
         txtTime.text = hhmm(Store.reminderHour(this), Store.reminderMinute(this))
         txtDelay.text = "${Store.alarmDelay(this)} min"
         val alarmOn = Store.alarmEnabled(this)

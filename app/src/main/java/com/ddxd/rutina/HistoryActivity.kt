@@ -27,7 +27,11 @@ class HistoryActivity : BaseActivity() {
         val weeks = Store.history(this)
         val recycler = findViewById<RecyclerView>(R.id.recyclerHistory)
         recycler.layoutManager = LinearLayoutManager(this)
-        recycler.adapter = Adapter(weeks)
+        val free = 4
+        val pro = Pro.isPro(this)
+        val visible = if (pro) weeks else weeks.take(free)
+        val hidden = weeks.size - visible.size
+        recycler.adapter = Adapter(visible, hidden) { ProActivity.require(this) }
         findViewById<View>(R.id.txtEmpty).visibility = if (weeks.isEmpty()) View.VISIBLE else View.GONE
 
         val summary = findViewById<TextView>(R.id.txtSummary)
@@ -43,7 +47,11 @@ class HistoryActivity : BaseActivity() {
         }
     }
 
-    private class Adapter(val weeks: List<WeekRecord>) : RecyclerView.Adapter<Adapter.VH>() {
+    private class Adapter(
+        val weeks: List<WeekRecord>,
+        val hidden: Int,
+        val onLocked: () -> Unit
+    ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         class VH(v: View) : RecyclerView.ViewHolder(v) {
             val range: TextView = v.findViewById(R.id.txtRange)
             val detail: TextView = v.findViewById(R.id.txtDetail)
@@ -51,14 +59,31 @@ class HistoryActivity : BaseActivity() {
             val bars: LinearLayout = v.findViewById(R.id.bars)
         }
 
+        class LockVH(v: View) : RecyclerView.ViewHolder(v)
+
         private val animated = HashSet<Int>()
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            VH(LayoutInflater.from(parent.context).inflate(R.layout.item_history, parent, false))
+        override fun getItemViewType(position: Int) = if (position >= weeks.size) 1 else 0
 
-        override fun getItemCount() = weeks.size
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val inf = LayoutInflater.from(parent.context)
+            return if (viewType == 1) {
+                LockVH(inf.inflate(R.layout.item_locked, parent, false))
+            } else {
+                VH(inf.inflate(R.layout.item_history, parent, false))
+            }
+        }
 
-        override fun onBindViewHolder(h: VH, position: Int) {
+        override fun getItemCount() = weeks.size + if (hidden > 0) 1 else 0
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            if (holder is LockVH) {
+                holder.itemView.findViewById<TextView>(R.id.txtLocked).text =
+                    "$hidden semanas más en tu historial · desbloquéalas con Pro"
+                holder.itemView.setOnClickListener { onLocked() }
+                return
+            }
+            val h = holder as VH
             val w = weeks[position]
             val ctx = h.itemView.context
             h.range.text = Week.rangeLabel(w.start)

@@ -142,6 +142,44 @@ object Sheets {
         dialog.show()
     }
 
+    /** Selector de tema de color. */
+    fun theme(act: Activity, onPicked: () -> Unit) {
+        val dialog = BottomSheetDialog(act)
+        val v = act.layoutInflater.inflate(R.layout.sheet_theme, null)
+        dialog.setContentView(v)
+        val pro = Pro.isPro(act)
+        v.findViewById<TextView>(R.id.txtThemeSub).text =
+            if (pro) "Elige el color de acento de la app" else "Índigo es gratis · el resto se desbloquea con Pro 🔒"
+        val grid = v.findViewById<android.widget.GridLayout>(R.id.grid)
+        val current = Themes.current(act).key
+        for (t in Themes.all) {
+            val item = act.layoutInflater.inflate(R.layout.item_swatch, grid, false)
+            val sw = item.findViewById<View>(R.id.swatch)
+            sw.background = androidx.core.content.ContextCompat.getDrawable(act, R.drawable.bg_check_on)?.mutate()
+            sw.background?.setTint(androidx.core.content.ContextCompat.getColor(act, t.swatch))
+            item.findViewById<TextView>(R.id.swatchMark).text = when {
+                t.key == current -> "✓"
+                !t.free && !pro -> "🔒"
+                else -> ""
+            }
+            item.findViewById<TextView>(R.id.swatchName).text = t.name
+            item.setOnClickListener {
+                Anim.pop(sw, 1.15f)
+                if (!t.free && !pro) {
+                    dialog.dismiss()
+                    ProActivity.require(act)
+                    return@setOnClickListener
+                }
+                Store.setAccent(act, t.key)
+                dialog.dismiss()
+                onPicked()
+            }
+            grid.addView(item)
+        }
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.show()
+    }
+
     /** Toque = un paso; mantener pulsado = repetir rápido. */
     @SuppressLint("ClickableViewAccessibility")
     private fun repeatWhileHeld(btn: View, action: () -> Unit) {

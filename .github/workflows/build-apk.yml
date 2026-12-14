@@ -1,4 +1,4 @@
-name: Compilar APK
+name: Compilar IronStreak
 
 on:
   push:
@@ -30,6 +30,29 @@ jobs:
       - name: Renombrar APK
         run: cp app/build/outputs/apk/debug/app-debug.apk RutinaDiaria.apk
 
+      # AAB para Google Play: solo si existen los secretos de firma
+      - name: Compilar AAB firmado para Google Play
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::notice::Sin secretos de firma: se omite el AAB de Google Play"
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          ./gradlew bundleRelease --no-daemon
+          cp app/build/outputs/bundle/release/app-release.aab IronStreak-GooglePlay.aab
+
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('IronStreak-GooglePlay.aab') != ''
+        with:
+          name: IronStreak-GooglePlay-AAB
+          path: IronStreak-GooglePlay.aab
+
       - uses: actions/upload-artifact@v4
         with:
           name: RutinaDiaria-APK
@@ -39,10 +62,11 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           mkdir /tmp/out && cp RutinaDiaria.apk /tmp/out/
+          [ -f IronStreak-GooglePlay.aab ] && cp IronStreak-GooglePlay.aab /tmp/out/ || true
           cd /tmp/out
           git init -q -b apk
           git config user.name "DDXD07"
           git config user.email "DDXD07@users.noreply.github.com"
-          git add RutinaDiaria.apk
+          git add .
           git commit -qm "APK ${{ github.sha }}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk

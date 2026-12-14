@@ -105,11 +105,134 @@ object Store {
     fun setDone(ctx: Context, id: String, done: Boolean) {
         val key = todayKey()
         val set = doneOn(ctx, key)
+        val was = id in set
         if (done) set.add(id) else set.remove(id)
         prefs(ctx).edit()
             .putStringSet("done_$key", set)
             .putInt("plan_$key", todayItems(ctx).size)
             .apply()
+        if (done && !was) bumpStats(ctx, id, 1) else if (!done && was) bumpStats(ctx, id, -1)
+        updatePerfectDay(ctx)
+    }
+
+    // ---------- Estadísticas ----------
+
+    private fun secondsOf(item: RoutineItem): Int {
+        val g = ExerciseCatalog.guidedFor(item)
+        return when {
+            g != null -> item.amount * (g.workSec + g.restSec)
+            item.unit == Medida.SEG -> item.amount
+            item.unit == Medida.MIN -> item.amount * 60
+            else -> item.amount * 3 // ~3 s por repetición
+        }
+    }
+
+    private fun bumpStats(ctx: Context, id: String, d: Int) {
+        val item = getRoutine(ctx).firstOrNull { it.id == id } ?: return
+        val p = prefs(ctx)
+        val gk = "cnt_g_" + ExerciseCatalog.slug(item.group)
+        p.edit()
+            .putInt("cnt_total", (p.getInt("cnt_total", 0) + d).coerceAtLeast(0))
+            .putInt(gk, (p.getInt(gk, 0) + d).coerceAtLeast(0))
+            .putLong("sec_total", (p.getLong("sec_total", 0L) + d * secondsOf(item)).coerceAtLeast(0L))
+            .apply()
+    }
+
+    /** Marca hoy como «día completo» si ya no queda nada pendiente. */
+    private fun updatePerfectDay(ctx: Context) {
+        val p = prefs(ctx)
+        val set = HashSet(p.getStringSet("perfect", emptySet()) ?: emptySet())
+        val today = todayKey()
+        if (todayItems(ctx).isNotEmpty() && pending(ctx).isEmpty()) set.add(today) else set.remove(today)
+        p.edit().putStringSet("perfect", set).apply()
+        val streak = currentStreak(ctx)
+        if (streak > p.getInt("best_streak", 0)) p.edit().putInt("best_streak", streak).apply()
+    }
+
+    /** Días completos seguidos (los días de descanso no rompen la racha). */
+    fun currentStreak(ctx: Context): Int {
+        val perfect = prefs(ctx).getStringSet("perfect", emptySet()) ?: emptySet()
+        if (perfect.isEmpty()) return 0
+        val routine = getRoutine(ctx)
+        val c = java.util.Calendar.getInstance()
+        if (todayKey() !in perfect) c.add(java.util.Calendar.DAY_OF_YEAR, -1)
+        var streak = 0
+        repeat(730) {
+            val k = Week.key(c)
+            val day = Week.dayOfWeek(c)
+            if (k in perfect) {
+                streak++
+            } else if (routine.any { day in it.days }) {
+                return streak
+            }
+            c.add(java.util.Calendar.DAY_OF_YEAR, -1)
+        }
+        return streak
+    }
+
+    fun bestStreak(ctx: Context): Int = maxOf(prefs(ctx).getInt("best_streak", 0), currentStreak(ctx))
+    fun totalDone(ctx: Context): Int = prefs(ctx).getInt("cnt_total", 0)
+    fun totalSeconds(ctx: Context): Long = prefs(ctx).getLong("sec_total", 0L)
+
+    /** Veces hechas por grupo muscular, de más a menos. */
+    fun groupCounts(ctx: Context): List<Pair<String, Int>> {
+        val p = prefs(ctx)
+        return ExerciseCatalog.groups.map { (name, _) ->
+            name to p.getInt("cnt_g_" + ExerciseCatalog.slug(name), 0)
+        }.filter { it.second > 0 }.sortedByDescending { it.second }
+    }
+
+    // ---------- Copia de seguridad ----------
+
+    fun exportJson(ctx: Context): String {
+        val data = JSONObject()
+        for ((k, v) in prefs(ctx).all) {
+            val e = JSONObject()
+            when (v) {
+                is String -> e.put("t", "s").put("v", v)
+                is Int -> e.put("t", "i").put("v", v)
+                is Long -> e.put("t", "l").put("v", v)
+                is Boolean -> e.put("t", "b").put("v", v)
+                is Float -> e.put("t", "f").put("v", v.toDouble())
+                is Set<*> -> e.put("t", "S").put("v", JSONArray(v.map { it.toString() }))
+                else -> continue
+            }
+            data.put(k, e)
+        }
+        return JSONObject()
+            .put("app", "IronStreak")
+            .put("version", 1)
+            .put("created", todayKey())
+            .put("data", data)
+            .toString(2)
+    }
+
+    /** Reemplaza todos los datos por los de la copia. Devuelve false si el archivo no es válido. */
+    fun importJson(ctx: Context, text: String): Boolean = try {
+        val o = JSONObject(text)
+        if (o.optString("app") != "IronStreak") {
+            false
+        } else {
+            val data = o.getJSONObject("data")
+            val ed = prefs(ctx).edit().clear()
+            for (k in data.keys()) {
+                val e = data.getJSONObject(k)
+                when (e.getString("t")) {
+                    "s" -> ed.putString(k, e.getString("v"))
+                    "i" -> ed.putInt(k, e.getInt("v"))
+                    "l" -> ed.putLong(k, e.getLong("v"))
+                    "b" -> ed.putBoolean(k, e.getBoolean("v"))
+                    "f" -> ed.putFloat(k, e.getDouble("v").toFloat())
+                    "S" -> {
+                        val a = e.getJSONArray("v")
+                        ed.putStringSet(k, (0 until a.length()).map { a.getString(it) }.toSet())
+                    }
+                }
+            }
+            ed.commit()
+        }
+    } catch (e: Exception) {
+        false
     }
 
     /** Lo que falta hoy. */

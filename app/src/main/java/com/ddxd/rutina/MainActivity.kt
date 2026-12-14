@@ -79,6 +79,10 @@ class MainActivity : BaseActivity() {
         findViewById<View>(R.id.weekRow).setOnClickListener {
             openWithSlide(Intent(this, CalendarActivity::class.java))
         }
+        findViewById<View>(R.id.btnStats).setOnClickListener {
+            Anim.pop(it)
+            if (ProActivity.require(this)) openWithSlide(Intent(this, StatsActivity::class.java))
+        }
         findViewById<View>(R.id.btnSettings).setOnClickListener {
             it.animate().rotationBy(90f).setDuration(300).start()
             openWithSlide(Intent(this, SettingsActivity::class.java))
