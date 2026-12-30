@@ -20,6 +20,7 @@ class CatalogActivity : BaseActivity() {
 
     companion object {
         const val EXTRA_DAY = "day"
+        const val EXTRA_GROUP = "group"
     }
 
     /** Día (1..7) desde el que se abrió el catálogo en «Mi semana», o 0. */
@@ -83,6 +84,16 @@ class CatalogActivity : BaseActivity() {
             refresh()
             recycler.scrollToPosition(0)
             recycler.scheduleLayoutAnimation()
+        }
+        intent.getStringExtra(EXTRA_GROUP)?.let { wanted ->
+            for (i in 0 until group.childCount) {
+                val c = group.getChildAt(i) as? Chip ?: continue
+                if (c.tag == wanted) {
+                    c.isChecked = true
+                    groupFilter = wanted
+                    group.post { (group.parent as? android.widget.HorizontalScrollView)?.smoothScrollTo(c.left - 40, 0) }
+                }
+            }
         }
     }
 

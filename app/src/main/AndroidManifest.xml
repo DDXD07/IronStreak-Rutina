@@ -41,6 +41,11 @@
             android:parentActivityName=".MainActivity" />
 
         <activity
+            android:name=".MusclesActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity" />
+
+        <activity
             android:name=".ProActivity"
             android:exported="false" />
 

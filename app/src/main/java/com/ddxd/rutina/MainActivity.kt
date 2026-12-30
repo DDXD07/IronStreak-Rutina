@@ -76,6 +76,9 @@ class MainActivity : BaseActivity() {
         })
 
         fab.setOnClickListener { openWithSlide(Intent(this, CatalogActivity::class.java)) }
+        findViewById<View>(R.id.rowScore).setOnClickListener {
+            openWithSlide(Intent(this, MusclesActivity::class.java))
+        }
         findViewById<View>(R.id.weekRow).setOnClickListener {
             openWithSlide(Intent(this, CalendarActivity::class.java))
         }
@@ -166,6 +169,9 @@ class MainActivity : BaseActivity() {
             count == total -> "¡Completado!"
             else -> "$count de $total hechos"
         }
+        val analysis = Muscles.analyze(Store.getRoutine(this))
+        findViewById<TextView>(R.id.txtScoreMain).text = "${analysis.score}"
+        findViewById<TextView>(R.id.txtScoreTitle).text = "Puntuación de tu rutina · ${analysis.grade}"
         val week = Store.currentWeek(this)
         WeekUi.bindStrip(findViewById(R.id.weekStrip), week, null, animate, null)
         findViewById<TextView>(R.id.txtWeek).text = "${week.percent}% · Ver semana ›"
