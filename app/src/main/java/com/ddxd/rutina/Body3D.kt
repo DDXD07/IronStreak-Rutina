@@ -35,8 +35,42 @@ class BodyMesh(
     val tris: IntArray,
     /** Músculo de cada pieza (ordinal) o -1 si es «piel». */
     val partMuscle: IntArray,
-    val partOverlay: BooleanArray
+    val partOverlay: BooleanArray,
+    /** Oclusión ambiental por vértice (0..1), o null. */
+    val ao: FloatArray? = null,
+    /** Primer triángulo de la superposición (suelo pélvico); los anteriores son el cuerpo. */
+    val overlayStart: Int = Int.MAX_VALUE
 )
+
+/** Carga el modelo detallado (assets/body.bin) generado a partir de la anatomía esculpida. */
+object BodyHD {
+    fun load(input: java.io.InputStream): BodyMesh {
+        val bytes = input.readBytes()
+        val bb = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val magic = ByteArray(4); bb.get(magic)
+        require(String(magic) == "IRB1") { "modelo no válido" }
+        val nv = bb.int; val nt = bb.int; val pelvicStart = bb.int
+        val mn = FloatArray(3) { bb.float }; val mx = FloatArray(3) { bb.float }
+        val px = FloatArray(nv); val py = FloatArray(nv); val pz = FloatArray(nv)
+        val nx = FloatArray(nv); val ny = FloatArray(nv); val nz = FloatArray(nv)
+        val vp = IntArray(nv); val ao = FloatArray(nv)
+        val skinPart = Muscle.values().size
+        for (i in 0 until nv) {
+            px[i] = mn[0] + (bb.short + 32768) / 65535f * (mx[0] - mn[0])
+            py[i] = mn[1] + (bb.short + 32768) / 65535f * (mx[1] - mn[1])
+            pz[i] = mn[2] + (bb.short + 32768) / 65535f * (mx[2] - mn[2])
+            nx[i] = bb.get() / 127f; ny[i] = bb.get() / 127f; nz[i] = bb.get() / 127f
+            val id = bb.get().toInt() and 255
+            vp[i] = if (id == 255) skinPart else id
+            ao[i] = (bb.get().toInt() and 255) / 255f
+            bb.get()
+        }
+        val tris = IntArray(nt * 3) { bb.int }
+        val pm = IntArray(skinPart + 1) { if (it < skinPart) it else -1 }
+        val po = BooleanArray(skinPart + 1) { it == Muscle.PELVIC.ordinal }
+        return BodyMesh(px, py, pz, nx, ny, nz, vp, tris, pm, po, ao, pelvicStart)
+    }
+}
 
 object BodyModel {
 
@@ -174,11 +208,10 @@ object BodyModel {
 }
 
 /** Renderizador por software: escribe en [pixels] (ARGB) y guarda qué músculo hay en cada píxel. */
-class BodyRenderer(val w: Int, val h: Int) {
+class BodyRenderer(val w: Int, val h: Int, private val mesh: BodyMesh = BodyModel.mesh) {
     val pixels = IntArray(w * h)
     private val depth = FloatArray(w * h)
     private val ids = ByteArray(w * h)
-    private val mesh = BodyModel.mesh
     private val n = mesh.px.size
     private val sx = FloatArray(n); private val sy = FloatArray(n); private val sz = FloatArray(n)
     private val vr = FloatArray(n); private val vg = FloatArray(n); private val vb = FloatArray(n)
@@ -240,7 +273,8 @@ class BodyRenderer(val w: Int, val h: Int) {
                 rr += (255 - rr) * k; gg += (255 - gg) * k; bb += (255 - bb) * k
             }
             val diff = max(0f, a1 * Lx + b2 * Ly + c2 * Lz)
-            val shade = 0.40f + 0.60f * diff
+            val occ = mesh.ao?.get(i) ?: 1f
+            val shade = (0.40f + 0.60f * diff) * (0.5f + 0.5f * occ)
             val spec = (if (m >= 0) 0.16f else 0.08f) * max(0f, a1 * hx + b2 * hy + c2 * hz).pow(16)
             val rim = (1f - max(0f, c2)).pow(3) * 0.16f
             vr[i] = min(255f, rr * shade + 255f * (spec + rim * 0.6f))

@@ -29,9 +29,11 @@ import kotlin.math.sin
 class Muscle3DView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : View(context, attrs) {
+) : View(context, attrs), BodyDisplay {
 
-    var onPick: ((Muscle?) -> Unit)? = null
+    override var onPick: ((Muscle?) -> Unit)? = null
+
+    override fun asView(): View = this
 
     var yaw = 18f
         private set
@@ -42,7 +44,7 @@ class Muscle3DView @JvmOverloads constructor(
     private var lastFrameAt = 0L
     private var snap: ValueAnimator? = null
 
-    var highlight: Muscle? = null
+    override var highlight: Muscle? = null
         set(value) {
             field = value
             requestFrame()
@@ -76,13 +78,13 @@ class Muscle3DView @JvmOverloads constructor(
     private var tracker: VelocityTracker? = null
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
 
-    fun setIntensities(intensity: FloatArray) {
+    override fun setIntensities(intensity: FloatArray) {
         colors = BodyColors.forIntensities(intensity, neutral, accent, BodyColors.HOT)
         requestFrame()
     }
 
     /** Gira suavemente hasta mirar de frente (0) o de espaldas (180). */
-    fun turnTo(target: Float) {
+    override fun turnTo(target: Float) {
         snap?.cancel()
         velocity = 0f
         autoRotate = false

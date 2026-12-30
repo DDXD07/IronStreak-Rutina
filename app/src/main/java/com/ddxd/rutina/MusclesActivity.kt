@@ -17,7 +17,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator
 /** Panel 3D de músculos trabajados y puntuación de la rutina. */
 class MusclesActivity : BaseActivity() {
 
-    private lateinit var body: Muscle3DView
+    private lateinit var body: BodyDisplay
     private var todayOnly = false
     private var analysis: RoutineAnalysis? = null
     private var selected: Muscle? = null
@@ -33,8 +33,7 @@ class MusclesActivity : BaseActivity() {
             override fun handleOnBackPressed() = finishWithSlide()
         })
 
-        body = findViewById(R.id.body3d)
-        body.onPick = { m -> select(m, fromBody = true) }
+        setupBody()
         findViewById<View>(R.id.btnFront).setOnClickListener { Anim.pop(it); body.turnTo(0f) }
         findViewById<View>(R.id.btnBackView).setOnClickListener { Anim.pop(it); body.turnTo(180f) }
 
@@ -59,6 +58,29 @@ class MusclesActivity : BaseActivity() {
         }
     }
 
+    /** OpenGL ES 3 con el modelo detallado; si no hay soporte, el dibujo por software. */
+    private fun setupBody(forceSoftware: Boolean = false) {
+        val holder = findViewById<android.widget.FrameLayout>(R.id.bodyHolder)
+        holder.removeAllViews()
+        val am = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
+        val gl3 = am.deviceConfigurationInfo.reqGlEsVersion >= 0x30000
+        body = if (gl3 && !forceSoftware) {
+            MuscleGLView(this) { setupBody(forceSoftware = true); refresh(animateScore = false) }
+        } else {
+            Muscle3DView(this)
+        }
+        body.onPick = { m -> select(m, fromBody = true) }
+        holder.addView(body.asView(), android.widget.FrameLayout.LayoutParams(-1, -1))
+        findViewById<TextView>(R.id.txtHint).text =
+            if (body is MuscleGLView) "Arrastra para girar · pellizca para acercar · toca un músculo"
+            else "Arrastra para girar · toca un músculo"
+    }
+
+    override fun onPause() {
+        body.pause()
+        super.onPause()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean("today", todayOnly)
@@ -66,6 +88,7 @@ class MusclesActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        body.resume()
         refresh(animateScore = true)
     }
 
@@ -77,6 +100,7 @@ class MusclesActivity : BaseActivity() {
         findViewById<TextView>(R.id.txtHint).text = when {
             routine.isEmpty() -> "Añade ejercicios para ver qué músculos trabajas"
             todayOnly && Store.todayItems(this).isEmpty() -> "Hoy es día de descanso 😌"
+            body is MuscleGLView -> "Arrastra para girar · pellizca para acercar · toca un músculo"
             else -> "Arrastra para girar · toca un músculo"
         }
         bindScore(a, animateScore)

@@ -11,8 +11,8 @@ android {
         applicationId = "com.ddxd.rutina"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "7.0"
+        versionCode = 8
+        versionName = "7.1"
     }
 
     // Firma de publicación: se toma de variables de entorno (secretos de GitHub).
